@@ -4,15 +4,25 @@
 | Module | Name | Status |
 |---|---|---|
 | 0 | Project Audit & Design Foundation | Approved |
-| 1 | Application Shell | Done — pending user approval |
-| 2 | Jarvis Visual Identity | Pending |
+| 1 | Application Shell | Approved |
+| 2 | Jarvis Visual Identity | Done — pending user approval |
 | 3 | Home Dashboard | Pending |
 | 4 | Assistant Workspace | Pending |
 | 5 | Voice Experience | Pending |
 | 6 | Productivity & Workspace Pages | Pending |
 | 7 | Global Interactions & QA | Pending |
 
-**Current module:** 1 (awaiting approval). **Approved modules:** 0. **Pending user feedback:** approve Module 1 shell, then authorize Module 2.
+**Current module:** 2 (awaiting approval). **Approved modules:** 0, 1. **Pending user feedback:** review `/jarvis-identity`, approve Module 2, then authorize Module 3.
+
+## Module 2 — files changed
+- Created: `components/jarvis/jarvis-entity.tsx`, `components/jarvis/jarvis-visualizer.tsx`, `components/jarvis/jarvis-types.ts`, `app/(dashboard)/jarvis-identity/page.tsx` (temporary review route).
+- Modified: `app/globals.css` (appended scoped `@theme inline` Jarvis `--animate-*` tokens + keyframes + reduced-motion guard; existing tokens untouched), `docs/*`.
+
+## Module 2 — architecture decisions
+- `JarvisState` (idle/listening/thinking/speaking/working/success/error) shared by entity + visualizer; ambient vs voice-stage modes.
+- Deterministic mock amplitudes cycle per bar; optional `amplitudes` prop is the future Web Audio seam. No mic/audio processing.
+- Silhouette invariant: rounded-square div; states only change animation class, gradient, glow. `success`/`error` map visualizer bars to idle pattern.
+- Reduced motion: CSS media query kills animations inside `.jarvis-visualizer`/`.jarvis-entity`.
 
 ## Module 1 — files changed
 - Created: `components/app-sidebar.tsx`, `components/site-header.tsx`, `lib/navigation.ts`, `app/(dashboard)/layout.tsx`, `app/(dashboard)/page.tsx` (Home placeholder), `app/(dashboard)/{assistant,tasks,connected-apps,engineering,memory,activity,settings}/page.tsx` (shell placeholders); shadcn: `components/ui/{avatar,card,input,separator,sheet,sidebar,skeleton,tooltip}.tsx`; `hooks/use-mobile.ts`.
@@ -39,4 +49,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 1 → implement Module 2 (Jarvis visual identity).
+User approval of Module 2 → implement Module 3 (Home Dashboard); remove `/jarvis-identity` review route then (or earlier if desired).

@@ -1,11 +1,12 @@
 # Session Handoff
 
-## Last session (Module 1)
-- User approved Module 0. Implemented application shell: shadcn sidebar (collapsible icon mode, cookie state), header w/ theme toggle, `(dashboard)` route group, placeholder pages for all 8 routes, nav config in `lib/navigation.ts`.
-- Validation: tsc ✓, eslint ✓ (after `useSyncExternalStore` fix to `hooks/use-mobile.ts`), `next build` ✓.
+## Last session (Module 2)
+- User approved Module 1 (+ reporting rule: every report includes a copy-paste git commit message; never commit/push).
+- Implemented Jarvis identity: `JarvisEntity` + `JarvisVisualizer` (7 states, ambient/voice-stage, mock amplitudes, reduced-motion guard in `globals.css`), temp review route `/jarvis-identity`.
+- Validation: tsc ✓, eslint ✓, `next build` ✓ (12 routes incl. `/jarvis-identity`).
 
 ## Current state
-- Shell live at all routes; pages are placeholders. Module 1 status: done, **user approval pending**. Do NOT start Module 2 until approved.
+- Shell + identity components live. Module 2 status: done, **user approval pending**. Do NOT start Module 3 until approved.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -13,7 +14,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On approval: Module 2 — Jarvis visual identity (`JarvisEntity` + `JarvisVisualizer`, states, ambient/voice modes, reduced-motion). Stop + report after.
+On approval: Module 3 — Home Dashboard (greeting, command center w/ entity+visualizer, overview cards, activity, schedule). Remove `/jarvis-identity` review route in that module. Stop + report after.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

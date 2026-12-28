@@ -46,5 +46,6 @@ Light + `.dark` variants exist for: background, foreground, card(+fg), popover(+
 ## Lessons / notes
 - Next 16 has breaking changes vs training data — always check `node_modules/next/dist/docs/` before writing code (per `AGENTS.md`).
 - shadcn here = Base UI primitives; check `@base-ui/react` API, not Radix docs.
-- Module 1 (approved 2026-12-28 pending final sign-off): official shadcn sidebar w/ `collapsible="icon"` + cookie state; upstream `use-mobile` needed `useSyncExternalStore` fix for the new eslint rule — prefer that pattern for media-query hooks.
+- Module 1 (approved): official shadcn sidebar w/ `collapsible="icon"` + cookie state; upstream `use-mobile` needed `useSyncExternalStore` fix for the new eslint rule — prefer that pattern for media-query hooks.
+- Module 2: Jarvis identity = rounded-square silhouette; states change only motion/gradient/glow. Tailwind v4 animations defined as `--animate-*` tokens + `@keyframes` inside `@theme inline` in `globals.css`; custom hues scoped to entity/visualizer only. Visualizer amplitudes are deterministic mock; `amplitudes` prop is the Web Audio seam.
 - Routes live in `app/(dashboard)/` group; Home is that group's `page.tsx` (`/`). Nav metadata centralized in `lib/navigation.ts`.

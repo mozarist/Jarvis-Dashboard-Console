@@ -130,3 +130,58 @@
     @apply font-sans;
     }
 }
+
+/* Jarvis visual identity — scoped tokens & keyframes (Module 2).
+   Custom hues live here intentionally and are used only by JarvisEntity/JarvisVisualizer. */
+@theme inline {
+    --animate-jarvis-breathe: jarvis-breathe 6s ease-in-out infinite;
+    --animate-jarvis-listen: jarvis-listen 1.6s ease-in-out infinite;
+    --animate-jarvis-think: jarvis-think 3.2s ease-in-out infinite;
+    --animate-jarvis-speak: jarvis-speak 1.1s ease-in-out infinite;
+    --animate-jarvis-work: jarvis-work 2.4s ease-in-out infinite;
+    --animate-jarvis-glow: jarvis-glow 5s ease-in-out infinite;
+    --animate-jarvis-flow: jarvis-flow 2.8s linear infinite;
+    --animate-jarvis-wave: jarvis-wave 1.4s ease-in-out infinite;
+    --animate-jarvis-wave-slow: jarvis-wave 2.8s ease-in-out infinite;
+
+    @keyframes jarvis-breathe {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.03); }
+    }
+    @keyframes jarvis-listen {
+        0%, 100% { transform: scaleY(1); }
+        50% { transform: scaleY(1.08); }
+    }
+    @keyframes jarvis-think {
+        0%, 100% { border-radius: 38% 62% 55% 45% / 48% 42% 58% 52%; transform: rotate(-1.5deg) scale(1); }
+        50% { border-radius: 58% 42% 45% 55% / 42% 58% 42% 58%; transform: rotate(2deg) scale(1.04); }
+    }
+    @keyframes jarvis-speak {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.06); }
+    }
+    @keyframes jarvis-work {
+        0%, 100% { transform: translateX(0) scale(1); }
+        50% { transform: translateX(2%) scale(1.02); }
+    }
+    @keyframes jarvis-glow {
+        0%, 100% { opacity: 0.55; transform: scale(1); }
+        50% { opacity: 0.9; transform: scale(1.12); }
+    }
+    @keyframes jarvis-flow {
+        from { background-position: 0% 50%; }
+        to { background-position: 200% 50%; }
+    }
+    @keyframes jarvis-wave {
+        0%, 100% { transform: scaleY(0.55); }
+        50% { transform: scaleY(1); }
+    }
+}
+
+/* Respect reduced motion for all Jarvis identity animation. */
+@media (prefers-reduced-motion: reduce) {
+    .jarvis-visualizer *,
+    .jarvis-entity * {
+        animation: none !important;
+    }
+}
