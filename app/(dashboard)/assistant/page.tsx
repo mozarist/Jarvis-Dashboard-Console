@@ -1,4 +1,7 @@
+import type { Metadata } from "next"
 import { AssistantWorkspace } from "@/components/assistant/assistant-workspace"
+
+export const metadata: Metadata = { title: "Assistant" }
 
 export default async function Page({
   searchParams,

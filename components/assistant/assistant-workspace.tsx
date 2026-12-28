@@ -141,6 +141,43 @@ export function AssistantWorkspace({
   const turnRef = React.useRef(0)
   const bottomRef = React.useRef<HTMLDivElement>(null)
   const timerRef = React.useRef<number | null>(null)
+  const composerRef = React.useRef<HTMLTextAreaElement>(null)
+
+  // ChatGPT-style: typing anywhere on this page redirects into the composer.
+  // Only plain character keys (not shortcuts, not while a dialog/menu/popover
+  // is open, not when a field already has focus).
+  React.useEffect(() => {
+    function isTypingTarget(t: EventTarget | null) {
+      const el = t as HTMLElement | null
+      if (!el) return false
+      const tag = el.tagName
+      return (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        el.isContentEditable ||
+        el.getAttribute("role") === "textbox" ||
+        !!el.closest(
+          '[role="dialog"],[data-slot="popover-content"],[data-slot="select-content"],[data-slot="dropdown-menu-content"],[cmdk-root]'
+        )
+      )
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key.length !== 1) return // letters, digits, punctuation, space only
+      if (isTypingTarget(e.target)) return
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return
+      const ta = composerRef.current
+      if (!ta) return
+      e.preventDefault()
+      ta.focus()
+      // Synthetic keydowns don't insert text into a controlled textarea, so
+      // append the character through state (caret lands at the end).
+      setDraft((prev) => prev + e.key)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   React.useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" })
@@ -291,6 +328,7 @@ export function AssistantWorkspace({
               </DropdownMenuContent>
             </DropdownMenu>
             <Textarea
+              ref={composerRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {

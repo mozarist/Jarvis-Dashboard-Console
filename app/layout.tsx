@@ -1,9 +1,26 @@
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono, Merriweather } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+
+export const metadata: Metadata = {
+  title: {
+    default: "J.A.R.V.I.S",
+    template: "%s · J.A.R.V.I.S",
+  },
+  description:
+    "Just A Rather Very Intelligent System — your personal AI workspace for assistant, voice, tasks, memory, and engineering.",
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
+}
 
 const merriweatherHeading = Merriweather({
   subsets: ["latin"],

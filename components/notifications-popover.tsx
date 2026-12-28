@@ -34,7 +34,7 @@ export function NotificationsPopover() {
       >
         <BellRinging weight="regular" />
         {unread > 0 && (
-          <span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-semibold text-primary-foreground">
+          <span className="absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[8px] leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background">
             {unread}
           </span>
         )}

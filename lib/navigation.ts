@@ -52,3 +52,30 @@ export const userProfile = {
   role: "Workspace owner",
   initials: "AM",
 }
+
+/** Breadcrumb trail for the topbar, derived from the nav structure (single
+ *  source of truth). Longest match wins so `/assistant/voice` resolves to
+ *  J.A.R.V.I.S → Assistant → Voice. Home is just "Home". */
+export function breadcrumbForPathname(pathname: string): string[] {
+  if (pathname === "/") return ["Home"]
+  for (const group of navGroups) {
+    const item = [...group.items]
+      .sort((a, b) => b.url.length - a.url.length)
+      .find(
+        (i) =>
+          i.url !== "/" &&
+          (pathname === i.url || pathname.startsWith(`${i.url}/`))
+      )
+    if (item) {
+      const labels = [group.label, item.title]
+      const rest = pathname.slice(item.url.length).trim()
+      if (rest) {
+        for (const seg of rest.split("/").filter(Boolean)) {
+          labels.push(seg[0].toUpperCase() + seg.slice(1))
+        }
+      }
+      return labels
+    }
+  }
+  return ["Workspace"]
+}

@@ -16,9 +16,23 @@
 | 10 | Remove mock markers | Approved |
 | 11 | Assistant fixed-height + collapsible panel | Approved |
 | 12 | Visual identity v2 | Approved |
-| 13 | Home greeting-first redesign | Done — pending user approval |
+| 13 | Home greeting-first redesign | Approved |
+| 14 | Polish | Done — pending user approval |
 
-**Current module:** 13 (awaiting approval). **Approved modules:** 0–8, 10–12. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review Home; then decide Module 14 (polish) vs integration prep.
+**Current module:** 14 (awaiting approval). **Approved modules:** 0–8, 10–13. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review polish (404, titles, `?` help, topbar collapse fix); then Module 15 (attention↔tasks sync) or integration prep.
+
+## Module 14 — files changed
+- Created: `app/not-found.tsx` (404, entity error state), `components/not-found-actions.tsx` (client buttons — Phosphor SSR split), `components/shortcut-help.tsx` (dialog + `?` listener mount).
+- Modified: `app/layout.tsx` (root `metadata` title template + description, `viewport` themeColor), 8 route `page.tsx` files (per-route `title`), `app/globals.css` (`--font-mono` added to `@theme inline`), `app/(dashboard)/layout.tsx` (mounts `ShortcutHelpMount`), `components/site-header.tsx` (header `left` follows collapse state; `?` help button + dialog; route-aware breadcrumb), `components/assistant/assistant-workspace.tsx` (any-key typing focuses composer), `components/notifications-popover.tsx` (smaller count badge), `lib/navigation.ts` (`breadcrumbForPathname`), `docs/*`.
+
+## Module 14 — decisions
+- Titles: root template `%s · J.A.R.V.I.S`, default `J.A.R.V.I.S`; each route sets its short title (Assistant, Voice, Tasks, Connected Apps, Engineering, Memory, Activity, Settings).
+- 404 lives at app root (outside the dashboard shell, so no sidebar/topbar — clean centered error page). Buttons split into a client component because the root `not-found` is a Server Component and Phosphor's barrel breaks SSR (same rule as Modules 3/5); initial build failed on exactly this, fixed by the split.
+- Shortcut help: dialog mounted in dashboard layout, toggled by `?` outside typing targets; header `?` icon button opens the same dialog. Listed shortcuts are the real ones only: `Ctrl/⌘+K` palette, `Ctrl/⌘+B` sidebar (shadcn built-in), `?` help. (Earlier plan mentioned a `d` theme hotkey — it doesn't exist; dropped from the list.)
+- Topbar collapse fix (user): header `left` was `md:left-(--sidebar-width)` — that var stays at expanded width when collapsed to icons, so the bar never slid left. Now inline `left` is always set on desktop: expanded = live `widthPx` (follows drag-resize), collapsed = `3rem` (icon width); mobile clears it (`isMobile` → no inline left, sheet overlay). Transition on `left` preserved.
+- `--font-mono` verified broken since Module 0: variable was set on `<html>` but absent from `@theme inline`, so `font-mono` utility didn't resolve to Geist Mono. Added `--font-mono: var(--font-mono)` alongside sans/heading (existing pattern).
+- Theme boundary untouched: new colors are only the `themeColor` viewport metas (white/zinc-950), matching the existing light/dark backgrounds.
+- **User follow-ups**: (a) Assistant composer auto-focus — plain character keys anywhere on `/assistant` focus the composer and append the char via state (synthetic keydown replay doesn't insert into a controlled textarea, caught in review before shipping); guarded so dialogs/menus/popovers/palette and real fields keep their own typing. (b) Topbar breadcrumb was hardcoded `J.A.R.V.I.S / Workspace` — now derived from `navGroups` via `breadcrumbForPathname` (group → item → sub-segments; longest match wins; last crumb is `aria-current` + foreground). (c) Notification count badge shrunk 16px→14px, nudged outside the bell corner with a 2px ring so it stops covering the icon.
 
 ## Module 13 — files changed
 - Modified: `app/(dashboard)/page.tsx` (hero-first composition), `components/home/home-sections.tsx` (rewritten: HomeHero, AskJarvis, NeedsAttentionCard; OverviewGrid/CommandCenter/RecentActivity removed), `lib/mock/home.ts` (needsAttention added; overviewCards/recentActivity removed, unused imports pruned), `components/jarvis/jarvis-entity.tsx` (idle eye-tracking), `lib/navigation.ts` (user name), `docs/*`.
@@ -162,4 +176,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 13 → discuss Module 14: polish (404 page, tab titles, shortcut help) vs OpenJarvis integration prep (API client seam). Login (Module 9) remains deferred.
+User approval of Module 14 → Module 15 (Needs attention ↔ Tasks live sync) or OpenJarvis integration prep discussion. Login (Module 9) remains deferred.

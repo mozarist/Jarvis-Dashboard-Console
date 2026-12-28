@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
+import { ShortcutHelpMount } from "@/components/shortcut-help"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import {
@@ -27,6 +28,7 @@ export default async function DashboardLayout({
       <AppSidebar />
       <SidebarInset className="min-h-svh">
         <CommandPalette />
+        <ShortcutHelpMount />
         <SiteHeader />
         <main className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:p-6">
           {children}
