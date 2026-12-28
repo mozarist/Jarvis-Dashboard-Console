@@ -13,9 +13,17 @@
 | 7 | Global Interactions & QA | Approved |
 | 8 | Integration Polish | Approved |
 | 9 | Login & Profile | Skipped (user, deferred) |
-| 10 | Remove mock markers | Done — pending user approval |
+| 10 | Remove mock markers | Approved |
+| 11 | Assistant fixed-height + collapsible panel | Done — pending user approval |
 
-**Current module:** 10 (awaiting approval). **Approved modules:** 0–8. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** verify copy sweep; approve Module 10, then authorize Module 11 (Assistant fixed-height + collapsible panel).
+**Current module:** 11 (awaiting approval). **Approved modules:** 0–8, 10. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** verify fixed-height chat + panel toggle; approve Module 11, then authorize Module 12 (visual identity v2 concepts).
+
+## Module 11 — files changed
+- Modified: `components/assistant/assistant-workspace.tsx` only (+ docs).
+
+## Module 11 — decisions
+- Root cause of growing card: height chain was unbounded (`flex-1` + `min-h-[60svh]` under `min-h-svh` inset) — card sized to content. Fix: workspace root gets a definite height (`100svh − 3.5rem topbar − main padding`); card `h-full min-h-0`; ScrollArea `flex-1 min-h-0 overflow-hidden`; composer pinned below.
+- Panel toggle (`SidebarSimple` icon — Phosphor has no `PanelRight`): hides aside on desktop, grid collapses to 1 col; persisted `jarvis:assistant-panel-open`; mobile always stacks panel below (toggle hidden <lg). **Revision (user): collapsed by default**, composer hint text removed, composer padding tightened (`p-2.5 lg:p-3`) so the bar sits flush at the card bottom.
 
 ## Module 10 — files changed
 - Modified (copy only): `assistant-workspace.tsx`, `voice-stage.tsx`, `activity/memory/settings/apps/engineering-workspace.tsx`, `docs/*`. No behavior changes; code comments/`lib/mock` identifiers untouched.
@@ -124,4 +132,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 10 → Module 11 (Assistant: fixed-height conversation card w/ internal scroll + collapsible context panel). Then Module 12 (visual identity v2, concepts first), Module 13 (Home greeting-first redesign), optional Module 14 polish. Login (Module 9) remains deferred until user re-prioritizes.
+User approval of Module 11 → Module 12 (visual identity v2 concepts — user picks before productionizing). Then Module 13 (Home greeting-first redesign), optional Module 14 polish. Login (Module 9) remains deferred until user re-prioritizes.

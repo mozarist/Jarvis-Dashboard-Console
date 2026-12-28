@@ -9,6 +9,7 @@ import {
   Microphone,
   Paperclip,
   Plus,
+  SidebarSimple,
   Robot,
 } from "@phosphor-icons/react"
 
@@ -35,7 +36,10 @@ import {
   sessionContext,
   type Message,
 } from "@/lib/mock/assistant"
+import { readJson, writeJson } from "@/lib/local-store"
 import { cn } from "@/lib/utils"
+
+const PANEL_STORAGE_KEY = "jarvis:assistant-panel-open"
 
 const tactileCard =
   "shadow-[0_1px_2px_0_rgb(0_0_0/0.04),inset_0_1px_0_0_rgb(255_255_255/0.5)] dark:shadow-[0_1px_2px_0_rgb(0_0_0/0.3),inset_0_1px_0_0_rgb(255_255_255/0.06)]"
@@ -123,6 +127,17 @@ export function AssistantWorkspace({
   const [draft, setDraft] = React.useState(initialPrompt ?? "")
   const [jarvisState, setJarvisState] = React.useState<JarvisState>("idle")
   const [thinking, setThinking] = React.useState(false)
+  const [panelOpen, setPanelOpen] = React.useState<boolean>(() => {
+    const saved = readJson<boolean | null>(PANEL_STORAGE_KEY, null)
+    return saved ?? false // collapsed by default; toggle in the header reopens it
+  })
+
+  function togglePanel() {
+    setPanelOpen((prev) => {
+      writeJson(PANEL_STORAGE_KEY, !prev)
+      return !prev
+    })
+  }
   const turnRef = React.useRef(0)
   const bottomRef = React.useRef<HTMLDivElement>(null)
   const timerRef = React.useRef<number | null>(null)
@@ -173,11 +188,16 @@ export function AssistantWorkspace({
   }
 
   return (
-    <div className="grid min-h-0 flex-1 items-stretch gap-4 lg:grid-cols-[1fr_300px]">
-      {/* Conversation — fills available height; message list scrolls inside. */}
-      <Card
-        className={cn(tactileCard, "flex min-h-[60svh] flex-col lg:min-h-0")}
-      >
+    // Fixed height: viewport minus fixed topbar (3.5rem) and main padding.
+    // The card height never changes; messages scroll inside the ScrollArea.
+    <div
+      className={cn(
+        "grid h-[calc(100svh-3.5rem-2rem)] min-h-0 items-stretch gap-4 lg:h-[calc(100svh-3.5rem-3rem)]",
+        panelOpen ? "lg:grid-cols-[1fr_300px]" : "lg:grid-cols-1"
+      )}
+    >
+      {/* Conversation — fixed height; message list scrolls inside. */}
+      <Card className={cn(tactileCard, "flex h-full min-h-0 flex-col")}>
         <CardHeader className="border-b border-border pb-3">
           <div className="flex items-center gap-3">
             {/* Compact: plain entity only. The full visualizer enforces min-h-40
@@ -192,15 +212,30 @@ export function AssistantWorkspace({
                 <span className="capitalize">{jarvisState}</span>
               </span>
             </div>
-            <Badge variant="secondary" className="ml-auto">
-              <ChatCircleText weight="regular" className="size-3.5" />
-              {sessionContext.title}
-            </Badge>
+            <div className="ml-auto flex items-center gap-1.5">
+              <Badge variant="secondary" className="hidden sm:inline-flex">
+                <ChatCircleText weight="regular" className="size-3.5" />
+                {sessionContext.title}
+              </Badge>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={togglePanel}
+                aria-pressed={panelOpen}
+                aria-label={
+                  panelOpen ? "Hide session panel" : "Show session panel"
+                }
+                title={panelOpen ? "Hide session panel" : "Show session panel"}
+                className="hidden shrink-0 lg:inline-flex"
+              >
+                <SidebarSimple weight="regular" />
+              </Button>
+            </div>
           </div>
         </CardHeader>
 
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="flex flex-col gap-4 p-4 lg:p-5">
+        <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 lg:p-5">
             {messages.map((m) => (
               <MessageBubble key={m.id} message={m} />
             ))}
@@ -209,8 +244,8 @@ export function AssistantWorkspace({
           </div>
         </ScrollArea>
 
-        <div className="border-t border-border p-3 lg:p-4">
-          <div className="flex items-center gap-1.5 rounded-xl border border-input bg-background/60 px-1.5 py-1.5 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.04)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 dark:bg-input/20">
+        <div className="px-2.5 lg:px-3">
+          <div className="mx-auto flex w-full max-w-3xl items-center gap-1.5 rounded-xl border border-input bg-background/60 px-1.5 py-1.5 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.04)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 dark:bg-input/20">
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -288,14 +323,17 @@ export function AssistantWorkspace({
               <ArrowUp weight="regular" />
             </Button>
           </div>
-          <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-            Enter to send, Shift+Enter for a new line.
-          </p>
         </div>
       </Card>
 
-      {/* Session context */}
-      <aside className="flex flex-col gap-4">
+      {/* Session context — collapsible on desktop via header toggle */}
+      <aside
+        className={cn(
+          "flex-col gap-4 overflow-y-auto pr-0.5",
+          panelOpen ? "flex" : "hidden lg:hidden"
+        )}
+        aria-hidden={!panelOpen}
+      >
         <Card size="sm" className={tactileCard}>
           <CardHeader>
             <CardTitle className="font-heading">Session context</CardTitle>
