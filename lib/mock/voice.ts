@@ -1,0 +1,59 @@
+import type { JarvisState } from "@/components/jarvis/jarvis-types"
+
+export type VoicePhase = "idle" | "listening" | "thinking" | "speaking"
+
+export type TranscriptLine = {
+  id: string
+  speaker: "you" | "jarvis"
+  text: string
+  time: string
+}
+
+/** State shown on the voice-stage visualizer per phase. */
+export const phaseToVisualState: Record<VoicePhase, JarvisState> = {
+  idle: "idle",
+  listening: "listening",
+  thinking: "thinking",
+  speaking: "speaking",
+}
+
+export const phaseHint: Record<VoicePhase, string> = {
+  idle: "Tap the mic to start a voice session.",
+  listening: "Listening… speak now.",
+  thinking: "J.A.R.V.I.S is thinking…",
+  speaking: "J.A.R.V.I.S is speaking.",
+}
+
+/** Scripted mock dialogue — the "user" lines are typed out during listening,
+ *  Jarvis lines during speaking. No microphone, no speech recognition. */
+export const mockScript: TranscriptLine[] = [
+  {
+    id: "v1",
+    speaker: "you",
+    text: "Hey J.A.R.V.I.S, what's on my plate this afternoon?",
+    time: "14:02",
+  },
+  {
+    id: "v2",
+    speaker: "jarvis",
+    text: "Design sync at 14:00, your engineering session at 16:30, then the focus block I moved to 18:00. Nothing overlaps.",
+    time: "14:02",
+  },
+  {
+    id: "v3",
+    speaker: "you",
+    text: "Perfect. Brief me before the design sync?",
+    time: "14:03",
+  },
+  {
+    id: "v4",
+    speaker: "jarvis",
+    text: "Of course — I'll prep a 30-second brief five minutes before, with the decisions from last week's sync.",
+    time: "14:03",
+  },
+]
+
+/** Deterministic per-character reveal duration (ms) for mock typing. */
+export function revealDurationMs(text: string, msPerChar = 28) {
+  return Math.max(400, text.length * msPerChar)
+}

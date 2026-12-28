@@ -6,13 +6,33 @@
 | 0 | Project Audit & Design Foundation | Approved |
 | 1 | Application Shell | Approved |
 | 2 | Jarvis Visual Identity | Approved |
-| 3 | Home Dashboard | Done — pending user approval |
-| 4 | Assistant Workspace | Pending |
-| 5 | Voice Experience | Pending |
+| 3 | Home Dashboard | Approved |
+| 4 | Assistant Workspace | Approved (incl. user layout tweaks) |
+| 5 | Voice Experience | Done — pending user approval |
 | 6 | Productivity & Workspace Pages | Pending |
 | 7 | Global Interactions & QA | Pending |
 
-**Current module:** 3 (awaiting approval). **Approved modules:** 0, 1, 2. **Pending user feedback:** review Home at `/`, approve Module 3, then authorize Module 4.
+**Current module:** 5 (awaiting approval). **Approved modules:** 0–4. **Pending user feedback:** try voice stage at `/assistant/voice`, approve Module 5, then authorize Module 6.
+
+## Module 5 — files changed
+- Created: `lib/mock/voice.ts` (phases, hints, scripted dialogue), `components/voice/voice-stage.tsx`, `app/(dashboard)/assistant/voice/page.tsx`.
+- Modified: `docs/*` only. Note: user's Module 4 tweaks were staged by the user and left untouched.
+
+## Module 5 — architecture decisions
+- Voice stage is a nested route (`/assistant/voice`), not a dialog — full-page stage reuses dashboard shell; back-link returns to chat.
+- Phase machine: idle → (you: listening) → (J.A.R.V.I.S: speaking) → thinking beat → next line → idle. One timeout scheduler drives all reveals; End clears timers and completes partially-shown lines instead of jumping.
+- Visualizer consumed as-is (`voice-stage` mode, 36 bars); state comes from `phaseToVisualState`. No mic/Web Audio anywhere; mute toggles are local state only.
+- Transcript auto-scrolls via a plain overflow container (not Base UI ScrollArea) to avoid viewport-height measurement quirks inside the staged card.
+
+## Module 4 — files changed
+- Created: `lib/mock/assistant.ts`, `components/assistant/assistant-workspace.tsx`, `components/ui/scroll-area.tsx`, `components/ui/textarea.tsx` (shadcn).
+- Modified: `app/(dashboard)/assistant/page.tsx` (placeholder → workspace; awaits `searchParams` Promise).
+
+## Module 4 — architecture decisions
+- Server page is icon-free (awaits `q`), delegates all interactivity to client `AssistantWorkspace` (Phosphor SSR rule from Module 3).
+- `?q=` from Home chips pre-fills the composer; sending appends a mock user message, shows thinking indicator + `thinking` state, then a deterministic cycling mock reply, brief `success`.
+- State machine: idle → thinking → (reply) success → idle; header visualizer reflects it (entity hidden, gradient+bars only).
+- Collaborator messages reuse Jarvis bubble with Robot avatar; session panel is static mock.
 
 ## Module 3 — files changed
 - Created: `lib/mock/home.ts` (typed mock data), `components/home/home-sections.tsx` (client sections), `components/ui/badge.tsx` (shadcn).
@@ -55,8 +75,12 @@
 
 ## Known issues / limitations
 - Header search/notifications are disabled placeholders (palette lands in Module 7).
+- Header is fixed + ChatGPT-style fade on scroll (user-requested fix, pre-Module 5); sidebar brand row pinned to `h-14` to share the header's bottom rule; composer metrics normalized.
+- Assistant chat header uses compact `JarvisEntity` (full visualizer's ambient `min-h-40` blew up the row); heading flipped to J.A.R.V.I.S + acronym tagline. All user-visible "Jarvis" renamed to J.A.R.V.I.S (code identifiers unchanged).
+- Conversation card fills viewport height (`items-stretch` grid + `min-h-0` chain through inset/main instead of fixed `min-h-[560px]`).
+- Sidebar rail: tap toggles, hold-drag resizes expanded width (192–448px, `--sidebar-width` var, persisted via `sidebar_width` cookie; header docks at live width). Mobile sheet untouched.
 - Placeholder pages have no content yet (Modules 3–6).
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 3 → implement Module 4 (Assistant Workspace): conversation layout, messages, composer, mock responses, session context panel, collaborator indicators.
+User approval of Module 5 → implement Module 6 (Productivity & Workspace Pages): Tasks, Connected Apps, Engineering, Memory, Activity, Settings (mock data + local state).

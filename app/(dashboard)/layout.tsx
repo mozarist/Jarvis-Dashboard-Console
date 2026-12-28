@@ -3,6 +3,10 @@ import { cookies } from "next/headers"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import {
+  SIDEBAR_WIDTH_COOKIE_NAME,
+  clampSidebarWidth,
+} from "@/lib/sidebar-width"
 
 export default async function DashboardLayout({
   children,
@@ -11,13 +15,18 @@ export default async function DashboardLayout({
 }) {
   const cookieStore = await cookies()
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false"
+  const widthCookie = cookieStore.get(SIDEBAR_WIDTH_COOKIE_NAME)?.value
+  const parsedWidth = widthCookie ? Number(widthCookie) : NaN
+  const defaultWidthPx = Number.isFinite(parsedWidth)
+    ? clampSidebarWidth(parsedWidth)
+    : undefined
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
+    <SidebarProvider defaultOpen={defaultOpen} defaultWidthPx={defaultWidthPx}>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-h-svh">
         <SiteHeader />
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:p-6">
+        <main className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:p-6">
           {children}
         </main>
       </SidebarInset>

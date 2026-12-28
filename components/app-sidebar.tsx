@@ -30,24 +30,24 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border">
+      <SidebarHeader className="h-14 justify-center border-b border-sidebar-border p-0 px-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
               render={<Link href="/" />}
-              tooltip="Jarvis"
-              className="data-[active=true]:bg-transparent"
+              tooltip="J.A.R.V.I.S"
+              className="h-10 data-[active=true]:bg-transparent"
             >
               <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-[inset_0_1px_0_0_color-mix(in_oklch,var(--sidebar-primary-foreground)_18%,transparent)]">
                 <Square weight="fill" className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold tracking-wide">
-                  JARVIS
+                  J.A.R.V.I.S
                 </span>
                 <span className="truncate text-xs text-sidebar-foreground/60">
-                  Personal workspace
+                  Just A Rather Very Intelligent System
                 </span>
               </div>
             </SidebarMenuButton>
@@ -58,7 +58,7 @@ export function AppSidebar() {
       <SidebarContent>
         {navGroups.map((group) => (
           <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="font-heading">{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => (
@@ -84,12 +84,12 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={userProfile.name}>
               <Avatar className="size-8 rounded-lg">
-                <AvatarFallback className="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
+                <AvatarFallback className="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground font-heading">
                   {userProfile.initials}
                 </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{userProfile.name}</span>
+                <span className="truncate font-medium font-heading">{userProfile.name}</span>
                 <span className="truncate text-xs text-sidebar-foreground/60">
                   {userProfile.role}
                 </span>

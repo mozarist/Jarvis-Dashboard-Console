@@ -23,7 +23,7 @@ export type NavGroup = {
 
 export const navGroups: NavGroup[] = [
   {
-    label: "Jarvis",
+    label: "J.A.R.V.I.S",
     items: [
       { title: "Home", url: "/", icon: House },
       { title: "Assistant", url: "/assistant", icon: ChatCircleText },

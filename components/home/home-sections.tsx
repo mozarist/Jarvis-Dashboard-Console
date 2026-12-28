@@ -150,7 +150,7 @@ export function JarvisCommandCenter() {
           </div>
         </CardContent>
 
-        <div className="relative min-h-56 lg:min-h-full">
+        <div className="relative min-h-56 border-t border-border lg:min-h-full lg:border-t-0 lg:border-l">
           <JarvisVisualizer
             state={jarvisStatus.state}
             mode="ambient"

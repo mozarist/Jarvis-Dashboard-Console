@@ -27,10 +27,18 @@ import { SidebarIcon } from "@phosphor-icons/react"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
+// Resizable expanded width (px). Tap toggles; drag resizes + persists.
+// Constants/clamp live in lib/sidebar-width.ts so the server layout can
+// sanitize the cookie without importing this client module.
+import {
+  SIDEBAR_DEFAULT_WIDTH_PX,
+  SIDEBAR_DRAG_THRESHOLD_PX,
+  SIDEBAR_WIDTH_COOKIE_NAME,
+  clampSidebarWidth,
+} from "@/lib/sidebar-width"
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
@@ -40,6 +48,8 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  widthPx: number
+  setWidthPx: (px: number) => void
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -55,6 +65,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  defaultWidthPx,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -63,11 +74,21 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean
+  defaultWidthPx?: number
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
+  const [widthPx, setWidthPxState] = React.useState(() =>
+    clampSidebarWidth(defaultWidthPx ?? SIDEBAR_DEFAULT_WIDTH_PX)
+  )
+
+  const setWidthPx = React.useCallback((px: number) => {
+    const next = clampSidebarWidth(px)
+    setWidthPxState(next)
+    document.cookie = `${SIDEBAR_WIDTH_COOKIE_NAME}=${next}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+  }, [])
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -122,8 +143,20 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      widthPx,
+      setWidthPx,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      widthPx,
+      setWidthPx,
+    ]
   )
 
   return (
@@ -132,7 +165,7 @@ function SidebarProvider({
         data-slot="sidebar-wrapper"
         style={
           {
-            "--sidebar-width": SIDEBAR_WIDTH,
+            "--sidebar-width": `${widthPx}px`,
             "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
             ...style,
           } as React.CSSProperties
@@ -218,7 +251,7 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[resizing=true]:transition-none",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -230,7 +263,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear group-data-[resizing=true]:transition-none data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
@@ -278,18 +311,85 @@ function SidebarTrigger({
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar()
+  const { isMobile, open, widthPx, setWidthPx, toggleSidebar } = useSidebar()
+  const suppressClickRef = React.useRef(false)
+  const dragRef = React.useRef<{
+    pointerId: number
+    startX: number
+    startWidth: number
+    active: boolean
+  } | null>(null)
+
+  // During drag we bypass React state per-move (direct CSS var write) and only
+  // commit to context/cookie on release — keeps the sidebar buttery at 60fps.
+  function onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (isMobile || !open) return // resize only applies to the expanded sidebar
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startWidth: widthPx,
+      active: false,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag || event.pointerId !== drag.pointerId) return
+    const delta = event.clientX - drag.startX
+    if (!drag.active && Math.abs(delta) <= SIDEBAR_DRAG_THRESHOLD_PX) return
+    drag.active = true
+    suppressClickRef.current = true
+    const next = clampSidebarWidth(drag.startWidth + delta)
+    const wrapper = event.currentTarget.closest<HTMLElement>(
+      "[data-slot='sidebar-wrapper']"
+    )
+    wrapper?.style.setProperty("--sidebar-width", `${next}px`)
+    wrapper?.setAttribute("data-resizing", "true")
+    document.body.style.cursor = "col-resize"
+    document.body.style.userSelect = "none"
+  }
+
+  function endDrag(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag || event.pointerId !== drag.pointerId) return
+    if (drag.active) {
+      const delta = event.clientX - drag.startX
+      setWidthPx(drag.startWidth + delta)
+      window.setTimeout(() => {
+        suppressClickRef.current = false
+      }, 0)
+    }
+    dragRef.current = null
+    const wrapper = event.currentTarget.closest<HTMLElement>(
+      "[data-slot='sidebar-wrapper']"
+    )
+    wrapper?.removeAttribute("data-resizing")
+    document.body.style.cursor = ""
+    document.body.style.userSelect = ""
+  }
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label="Toggle Sidebar — drag to resize"
       tabIndex={-1}
-      onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onClick={(event) => {
+        if (suppressClickRef.current) {
+          suppressClickRef.current = false
+          return // it was a drag, not a tap — keep current open state
+        }
+        toggleSidebar()
+        props.onClick?.(event)
+      }}
+      title="Click to collapse · drag to resize"
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
+        "absolute inset-y-0 z-20 hidden w-4 touch-none transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",

@@ -53,7 +53,7 @@ export function JarvisEntity({
       className={cn("jarvis-entity relative shrink-0", className)}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`Jarvis ${state}`}
+      aria-label={`J.A.R.V.I.S ${state}`}
     >
       <div
         aria-hidden="true"
@@ -61,7 +61,7 @@ export function JarvisEntity({
           "absolute inset-0 rounded-[38%] blur-xl transition-colors duration-700",
           stateGlow[state],
           state === "idle" && "animate-jarvis-glow",
-          state === "speaking" && "animate-jarvis-speak",
+          state === "speaking" && "animate-jarvis-speak"
         )}
       />
       <div
@@ -69,7 +69,7 @@ export function JarvisEntity({
         className={cn(
           "absolute inset-0 bg-linear-to-br shadow-[inset_0_1px_0_0_rgb(255_255_255/0.45),0_10px_30px_-12px_rgb(0_0_0/0.35)] transition-[background] duration-700",
           stateGradient[state],
-          stateAnimation[state],
+          stateAnimation[state]
         )}
       />
       <div
