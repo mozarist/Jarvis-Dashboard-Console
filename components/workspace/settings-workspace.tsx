@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { SETTINGS_STORAGE_KEY, readJson, writeJson } from "@/lib/local-store"
 import {
   personalityOptions,
   settingsSections,
@@ -87,15 +88,56 @@ function AppearancePanel() {
   )
 }
 
+type PersistedSettings = {
+  personality: string
+  proactive: boolean
+  voice: string
+  autoplay: boolean
+  taskReminders: boolean
+  weeklyDigest: boolean
+}
+
+const defaultSettings: PersistedSettings = {
+  personality: personalityOptions[0],
+  proactive: true,
+  voice: voiceOptions[0],
+  autoplay: true,
+  taskReminders: true,
+  weeklyDigest: false,
+}
+
+function usePersistedSettings() {
+  // Lazy initializer reads storage once (client-only component, no SSR mismatch
+  // because Settings panels mount after hydration in the dashboard layout).
+  const [settings, setSettings] = React.useState<PersistedSettings>(() => ({
+    ...defaultSettings,
+    ...readJson<Partial<PersistedSettings>>(SETTINGS_STORAGE_KEY, {}),
+  }))
+
+  const update = React.useCallback((patch: Partial<PersistedSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch }
+      writeJson(SETTINGS_STORAGE_KEY, next)
+      return next
+    })
+  }, [])
+
+  return [settings, update] as const
+}
+
 function PersonalityPanel() {
-  const [value, setValue] = React.useState<string>(personalityOptions[0])
+  const [settings, update] = usePersistedSettings()
+  const value = settings.personality
   return (
     <div className="divide-y divide-border">
       <SettingRow
         label="Response style"
         hint="Affects how briefs and summaries are phrased."
       >
-        <Select value={value} onValueChange={(v) => v && setValue(v)}>
+        <Select
+          value={value}
+          onValueChange={(v) => v && update({ personality: v })}
+        >
           <SelectTrigger className="w-40" aria-label="Response style">
             <SelectValue />
           </SelectTrigger>
@@ -114,22 +156,27 @@ function PersonalityPanel() {
         label="Proactive suggestions"
         hint="Surface next-step suggestions in the command center."
       >
-        <Switch defaultChecked aria-label="Proactive suggestions" />
+        <Switch
+          checked={settings.proactive}
+          onCheckedChange={(v) => update({ proactive: v })}
+          aria-label="Proactive suggestions"
+        />
       </SettingRow>
     </div>
   )
 }
 
 function VoicePanel() {
-  const [value, setValue] = React.useState<string>(voiceOptions[0])
-  const [autoplay, setAutoplay] = React.useState(true)
+  const [settings, update] = usePersistedSettings()
+  const value = settings.voice
+  const autoplay = settings.autoplay
   return (
     <div className="divide-y divide-border">
       <SettingRow
         label="Voice"
         hint="Pick the voice used in voice mode (mock)."
       >
-        <Select value={value} onValueChange={(v) => v && setValue(v)}>
+        <Select value={value} onValueChange={(v) => v && update({ voice: v })}>
           <SelectTrigger className="w-40" aria-label="Voice">
             <SelectValue />
           </SelectTrigger>
@@ -150,7 +197,7 @@ function VoicePanel() {
       >
         <Switch
           checked={autoplay}
-          onCheckedChange={setAutoplay}
+          onCheckedChange={(v) => update({ autoplay: v })}
           aria-label="Autoplay replies"
         />
       </SettingRow>
@@ -159,8 +206,9 @@ function VoicePanel() {
 }
 
 function NotificationsPanel() {
-  const [taskReminders, setTaskReminders] = React.useState(true)
-  const [weeklyDigest, setWeeklyDigest] = React.useState(false)
+  const [settings, update] = usePersistedSettings()
+  const taskReminders = settings.taskReminders
+  const weeklyDigest = settings.weeklyDigest
   return (
     <div className="divide-y divide-border">
       <SettingRow
@@ -169,7 +217,7 @@ function NotificationsPanel() {
       >
         <Switch
           checked={taskReminders}
-          onCheckedChange={setTaskReminders}
+          onCheckedChange={(v) => update({ taskReminders: v })}
           aria-label="Task reminders"
         />
       </SettingRow>
@@ -179,7 +227,7 @@ function NotificationsPanel() {
       >
         <Switch
           checked={weeklyDigest}
-          onCheckedChange={setWeeklyDigest}
+          onCheckedChange={(v) => update({ weeklyDigest: v })}
           aria-label="Weekly digest"
         />
       </SettingRow>

@@ -10,9 +10,19 @@
 | 4 | Assistant Workspace | Approved (incl. user layout tweaks) |
 | 5 | Voice Experience | Approved |
 | 6 | Productivity & Workspace Pages | Approved |
-| 7 | Global Interactions & QA | Done — pending user approval |
+| 7 | Global Interactions & QA | Approved |
+| 8 | Integration Polish | Done — pending user approval |
 
-**Current module:** 7 (awaiting approval). **Approved modules:** 0–6. **Pending user feedback:** final review (palette `Ctrl/Cmd+K`), approve Module 7 to close the roadmap.
+**Current module:** 8 (awaiting approval). **Approved modules:** 0–7. **Pending user feedback:** verify composer attach/mic, notifications bell, task/settings persistence; approve Module 8.
+
+## Module 8 — files changed
+- Created: `lib/local-store.ts` (validated localStorage helpers), `components/notifications-popover.tsx`; shadcn: `dropdown-menu`, `popover`.
+- Modified: `components/assistant/assistant-workspace.tsx` (attach menu inserts context chips; mic links to `/assistant/voice`), `components/site-header.tsx` (bell → popover), `components/workspace/tasks-workspace.tsx` + `settings-workspace.tsx` (persisted via local-store), `docs/*`.
+
+## Module 8 — architecture decisions
+- Placeholder closure only; no new pages. Attach inserts mock context text into the draft (visible, editable) instead of fake file handling.
+- Notifications: popover over the existing activity feed data; unread = last 3 initially, badge count, Mark all read clears locally. Links to full Activity page.
+- Persistence: `jarvis:tasks` + `jarvis:settings` keys; reads fall back to mock defaults on corrupt data; writes best-effort (private mode safe). Settings hydrate via lazy initializer (lint rule from Module 1) instead of effect setState.
 
 ## Module 7 — files changed
 - Created: `lib/mock/commands.ts`, `components/command-palette.tsx`; shadcn: `components/ui/{command,dialog,input-group}.tsx` (cmdk dep).
@@ -105,4 +115,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-Roadmap complete pending Module 7 approval. Future (out of scope): real backends — LLM provider, Web Audio voice, OAuth for Connected Apps, persistence sync.
+User approval of Module 8 → roadmap + polish complete. Future scope needs a new brief: real backends (LLM, Web Audio voice, OAuth, server persistence).

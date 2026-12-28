@@ -15,6 +15,7 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from "@/lib/mock/workspace"
+import { TASKS_STORAGE_KEY, readJson, writeJson } from "@/lib/local-store"
 import { cn } from "@/lib/utils"
 
 const tactileCard =
@@ -52,7 +53,13 @@ function nextStatus(status: TaskStatus): TaskStatus {
 }
 
 export function TasksWorkspace() {
-  const [tasks, setTasks] = React.useState<Task[]>(initialTasks)
+  const [tasks, setTasks] = React.useState<Task[]>(
+    () => readJson<Task[] | null>(TASKS_STORAGE_KEY, null) ?? initialTasks
+  )
+
+  React.useEffect(() => {
+    writeJson(TASKS_STORAGE_KEY, tasks)
+  }, [tasks])
   const [filter, setFilter] = React.useState<TaskFilter>("all")
   const [draft, setDraft] = React.useState("")
 

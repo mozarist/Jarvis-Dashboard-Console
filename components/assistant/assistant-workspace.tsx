@@ -1,11 +1,13 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   ArrowUp,
   ChatCircleText,
   Circle,
   Microphone,
+  Paperclip,
   Plus,
   Robot,
 } from "@phosphor-icons/react"
@@ -16,6 +18,13 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
@@ -129,6 +138,10 @@ export function AssistantWorkspace({
     []
   )
 
+  function insertContext(text: string) {
+    setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
+  }
+
   function send(text?: string) {
     const content = (text ?? draft).trim()
     if (!content || thinking) return
@@ -171,7 +184,7 @@ export function AssistantWorkspace({
                 in ambient mode — far too tall for a chat header row. */}
             <JarvisEntity state={jarvisState} size={44} className="shrink-0" />
             <div className="flex flex-col">
-              <CardTitle className="font-sans font-medium text-base">
+              <CardTitle className="font-sans text-base font-medium">
                 J.A.R.V.I.S
               </CardTitle>
               <span className="text-xs text-muted-foreground">
@@ -198,15 +211,50 @@ export function AssistantWorkspace({
 
         <div className="border-t border-border p-3 lg:p-4">
           <div className="flex items-center gap-1.5 rounded-xl border border-input bg-background/60 px-1.5 py-1.5 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.04)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 dark:bg-input/20">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled
-              aria-label="Attach (soon)"
-              className="shrink-0"
-            >
-              <Plus weight="regular" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Attach context"
+                    className="shrink-0"
+                  />
+                }
+              >
+                <Plus weight="regular" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" side="top">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      insertContext(
+                        "[Attached memory: Focus blocks after 18:00]"
+                      )
+                    }
+                  >
+                    <Paperclip weight="regular" />
+                    Attach memory note
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      insertContext("[Attached task: Review Q3 roadmap]")
+                    }
+                  >
+                    <Paperclip weight="regular" />
+                    Attach task
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      insertContext("[Attached: Design sync · today 14:00]")
+                    }
+                  >
+                    <Paperclip weight="regular" />
+                    Attach schedule item
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -224,8 +272,8 @@ export function AssistantWorkspace({
             <Button
               variant="ghost"
               size="icon-sm"
-              disabled
-              aria-label="Voice mode (Module 5)"
+              render={<Link href="/assistant/voice" />}
+              aria-label="Open voice mode"
               className="shrink-0"
             >
               <Microphone weight="regular" />

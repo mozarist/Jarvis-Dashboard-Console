@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import { useTheme } from "next-themes"
-import { Bell, MagnifyingGlass, Moon, Sun } from "@phosphor-icons/react"
+import { MagnifyingGlass, Moon, Sun } from "@phosphor-icons/react"
 
 import { openCommandPalette } from "@/components/command-palette"
+import { NotificationsPopover } from "@/components/notifications-popover"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
@@ -70,14 +71,7 @@ export function SiteHeader() {
             </kbd>
           </Button>
 
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Notifications"
-            disabled
-          >
-            <Bell weight="regular" />
-          </Button>
+          <NotificationsPopover />
 
           <Separator orientation="vertical" className="mx-1 h-5" />
 
