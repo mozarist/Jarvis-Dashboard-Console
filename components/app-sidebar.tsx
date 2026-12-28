@@ -58,7 +58,9 @@ export function AppSidebar() {
       <SidebarContent>
         {navGroups.map((group) => (
           <SidebarGroup key={group.label}>
-            <SidebarGroupLabel className="font-heading">{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="font-heading">
+              {group.label}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => (
@@ -84,12 +86,14 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={userProfile.name}>
               <Avatar className="size-8 rounded-lg">
-                <AvatarFallback className="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground font-heading">
+                <AvatarFallback className="rounded-lg bg-sidebar-accent font-heading text-sidebar-accent-foreground">
                   {userProfile.initials}
                 </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium font-heading">{userProfile.name}</span>
+                <span className="truncate font-heading font-medium">
+                  {userProfile.name}
+                </span>
                 <span className="truncate text-xs text-sidebar-foreground/60">
                   {userProfile.role}
                 </span>

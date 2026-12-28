@@ -15,9 +15,29 @@
 | 9 | Login & Profile | Skipped (user, deferred) |
 | 10 | Remove mock markers | Approved |
 | 11 | Assistant fixed-height + collapsible panel | Approved |
-| 12 | Visual identity v2 | Done — pending user approval |
+| 12 | Visual identity v2 | Approved |
+| 13 | Home greeting-first redesign | Done — pending user approval |
 
-**Current module:** 12 (awaiting approval). **Approved modules:** 0–8, 10, 11. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review the living blob (Home/Assistant/Voice); approve Module 12, then authorize Module 13 (Home greeting-first redesign).
+**Current module:** 13 (awaiting approval). **Approved modules:** 0–8, 10–12. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review Home; then decide Module 14 (polish) vs integration prep.
+
+## Module 13 — files changed
+- Modified: `app/(dashboard)/page.tsx` (hero-first composition), `components/home/home-sections.tsx` (rewritten: HomeHero, AskJarvis, NeedsAttentionCard; OverviewGrid/CommandCenter/RecentActivity removed), `lib/mock/home.ts` (needsAttention added; overviewCards/recentActivity removed, unused imports pruned), `components/jarvis/jarvis-entity.tsx` (idle eye-tracking), `lib/navigation.ts` (user name), `docs/*`.
+
+## Module 13 — revision (user)
+- Idle eyes follow the pointer: rAF-throttled `pointermove` writes transform directly via ref (no re-renders), clamped to ~9% of entity size toward the cursor; active only when `state === "idle"`, face visible (≥48px), fine pointer, and no `prefers-reduced-motion`. Transition class dropped while tracking so movement is direct; per-state wraps unchanged otherwise.
+- User renamed everywhere user-visible: greeting → "Azzam", sidebar profile → "Azzam Mozarist" (initials "AM" unchanged). "Alex Morgan"/"Alex" fully gone from rendered HTML (verified by grep on prod output).
+- **Revision 2 (user): hero like reference** — centered stage (`min-h-[82svh]` rounded panel) with a drifting radial-gradient glow (`--animate-jarvis-hero`/`jarvis-hero-drift` keyframes, scoped `.jarvis-hero-glow`, reduced-motion guard extended). Entity sits above the greeting (112px, centered). Ask bar restyled as a pill (borderless input + round submit). Attention/Up-next cards overlap the hero's bottom edge by 96px (`-mt-24`) and peek in, then flow normally.
+- **Revision 3 (user: "AI slop")**: dropped the centered glow-stage, pill bar, and overlapping peek cards (all removed incl. hero keyframes/token + `.jarvis-hero-glow` guard; verified 0 leftovers in HTML). Home is now left-aligned and plain: entity (112px, hidden <420px) beside the greeting, headline copy from `jarvisStatus.headline` + time subline, state badge; ask bar uses the Assistant composer's `rounded-2xl` tactile pattern with a labeled Ask button; cards sit in a normal grid below. Transparent background stays page-level; the entity's own glow is the only color accent.
+- **Revision 4 (user): rev2 layout restored, de-slopped** — user wants the centered stage + peek cards back, but subtler. Gradient is now a single-hue teal wash at 4–14% alpha (was sky/indigo at 20–30%) drifting 16s with opacity breathing 0.5↔0.75; no boxed panel (stage is edge-to-edge, cards peek `-mt-20`). Hero keeps rev3's headline copy. Ask pill gains a mic button → `/assistant/voice` and a round icon submit; chips are lighter (`bg-background/60 backdrop-blur`, rounded-full). Guard for `.jarvis-hero-glow` restored.
+- **Revision 5 (user)**: ask bar no longer fully pill — `rounded-2xl` with the Assistant composer tactile shadow (mic + icon submit kept); hero entity enlarged 104→168px; date eyebrow and "All quiet…" headline removed (verified 0 leftovers in HTML), leaving greeting + time subline + state badge only.
+- **Revision 6 (user)**: state badge moved off the hero onto the sidebar's Assistant item via shadcn `SidebarMenuBadge` (auto-hidden when collapsed to icons); hero is now entity + greeting + subline only. `Badge` import removed from home-sections.
+- **Revision 7 (user)**: state badge deleted entirely (hero + sidebar both clean; `SidebarMenuBadge`/`jarvisStatus` imports removed from sidebar). Hero taller (`92svh`) and card peek shallower (`-mt-10`, 40px vs 80px).
+
+## Module 13 — decisions
+- Direction A (user-picked): hero greeting-first — date eyebrow + large greeting + status subline, living `JarvisEntity` idle at 128px (hidden <sm) replaces the ambient visualizer panel.
+- Direct ask bar hands off to Assistant via the existing `?q=` seam (Module 4); suggestion chips kept below it. No new behavior, layout only.
+- Metric cards retired entirely (user-picked); numbers survive as 3 rows in "Needs attention" (linked to real routes). Recent activity removed from Home — `/activity` page remains the full feed.
+- Hero entity at 128px (≥48px face threshold from Module 12) so its eyes show; hidden on <sm where the greeting carries the hero alone.
 
 ## Module 12 — files changed
 - Modified: `components/jarvis/jarvis-entity.tsx` (v2 blob + face), `app/globals.css` (scoped `--animate-jarvis-morph/-fast/-blink/-gradient-drift` + keyframes; existing tokens untouched), `docs/*`.
@@ -142,4 +162,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 12 → Module 13 (Home greeting-first redesign: hero greeting + ambient entity, direct ask input, Up next / needs-attention, retire metric-card grid). Optional Module 14 polish after. Login (Module 9) remains deferred.
+User approval of Module 13 → discuss Module 14: polish (404 page, tab titles, shortcut help) vs OpenJarvis integration prep (API client seam). Login (Module 9) remains deferred.

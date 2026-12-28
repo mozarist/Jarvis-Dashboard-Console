@@ -151,6 +151,7 @@
     infinite alternate;
   --animate-jarvis-spin-slow: jarvis-spin-slow 7s linear infinite;
   --animate-jarvis-spin-rev: jarvis-spin-slow 5s linear infinite reverse;
+  --animate-jarvis-hero: jarvis-hero-drift 16s ease-in-out infinite;
 
   /* Shape morphs on clip-path vertices (48 points, Catmull-Rom smoothed,
      identical order) so edges render as smooth curves and shapes interpolate. */
@@ -418,12 +419,26 @@
       transform: scaleY(1);
     }
   }
+  /* Home hero backdrop: single-hue teal wash that drifts a few percent. Subtle
+     by design — the entity carries the color. */
+  @keyframes jarvis-hero-drift {
+    0%,
+    100% {
+      background-position: 50% 42%;
+      opacity: 0.5;
+    }
+    50% {
+      background-position: 58% 52%;
+      opacity: 0.75;
+    }
+  }
 }
 
 /* Respect reduced motion for all Jarvis identity animation. */
 @media (prefers-reduced-motion: reduce) {
   .jarvis-visualizer *,
-  .jarvis-entity * {
+  .jarvis-entity *,
+  .jarvis-hero-glow {
     animation: none !important;
   }
 }

@@ -48,7 +48,7 @@ export const navGroups: NavGroup[] = [
 ]
 
 export const userProfile = {
-  name: "Alex Morgan",
+  name: "Azzam Mozarist",
   role: "Workspace owner",
   initials: "AM",
 }

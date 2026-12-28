@@ -1,5 +1,7 @@
 "use client"
 
+import * as React from "react"
+
 import { cn } from "@/lib/utils"
 import type { JarvisState } from "./jarvis-types"
 
@@ -99,8 +101,57 @@ export function JarvisEntity({
   const face = stateFace[state]
   const blink = state === "idle" || state === "listening"
 
+  // Eyes follow the pointer while idle. Direct DOM transform via ref +
+  // rAF-throttled listener (no re-renders); gated on idle + face visible +
+  // fine pointer, and off under reduced-motion (matches the CSS guard).
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const eyesRef = React.useRef<HTMLDivElement>(null)
+  const trackEyes = state === "idle" && showFace
+
+  React.useEffect(() => {
+    if (!trackEyes) return
+    if (typeof window === "undefined") return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!window.matchMedia("(pointer: fine)").matches) return
+
+    const root = rootRef.current
+    const eyes = eyesRef.current
+    if (!root || !eyes) return
+
+    let raf = 0
+    let pending: { x: number; y: number } | null = null
+
+    function apply() {
+      raf = 0
+      if (!pending) return
+      const rect = root!.getBoundingClientRect()
+      if (rect.width === 0) return
+      const cx = rect.left + rect.width / 2
+      const cy = rect.top + rect.height / 2
+      const dx = pending.x - cx
+      const dy = pending.y - cy
+      const dist = Math.hypot(dx, dy) || 1
+      const reach = Math.min(dist / 240, 1) * (size * 0.09)
+      eyes!.style.transform = `translate(${(dx / dist) * reach}px, ${(dy / dist) * reach * 0.7}px)`
+      pending = null
+    }
+
+    function onMove(e: PointerEvent) {
+      pending = { x: e.clientX, y: e.clientY }
+      if (!raf) raf = window.requestAnimationFrame(apply)
+    }
+
+    window.addEventListener("pointermove", onMove, { passive: true })
+    return () => {
+      window.removeEventListener("pointermove", onMove)
+      if (raf) window.cancelAnimationFrame(raf)
+      eyes.style.transform = ""
+    }
+  }, [trackEyes, size])
+
   return (
     <div
+      ref={rootRef}
       className={cn("jarvis-entity relative shrink-0", className)}
       style={{ width: size, height: size }}
       role="img"
@@ -145,12 +196,16 @@ export function JarvisEntity({
         className="absolute inset-[16%] rounded-[45%] bg-white/15 blur-[2px]"
       />
 
-      {/* Face */}
+      {/* Face — idle eyes track the pointer (see ref/effect above); other
+          states use the per-state wrap transform. */}
       {showFace && (
         <div
+          ref={eyesRef}
           aria-hidden="true"
           className={cn(
-            "absolute inset-0 flex items-center justify-center gap-[16%] transition-transform duration-700 ease-out",
+            "absolute inset-0 flex items-center justify-center gap-[16%]",
+            !trackEyes && "transition-transform duration-700 ease-out",
+            trackEyes && "will-change-transform",
             face.wrap,
             state === "working" && "animate-jarvis-spin-rev"
           )}

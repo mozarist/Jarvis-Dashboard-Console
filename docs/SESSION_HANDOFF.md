@@ -1,11 +1,12 @@
 # Session Handoff
 
-## Last session (Module 12 — visual identity v2)
-- User approved Module 11, picked direction B (blob + minimal eyes) over frog mascot. Rebuilt `JarvisEntity`: continuous border-radius morph in all states, drifting idle gradient, blinking/reactive pill eyes (happy arcs speaking/success, thinking squint), hidden face <48px, 700ms state blending. New scoped keyframes in `globals.css`.
-- Validation: tsc ✓, eslint ✓, build ✓, runtime `/`, `/assistant`, `/assistant/voice` 200.
+## Last session (Module 13 — Home greeting-first redesign)
+- User approved Module 12 (committed `1b10aa1`) and picked direction A + retire metric cards. Home rewritten: hero greeting + living entity (128px), direct ask bar (`?q=` handoff) + suggestion chips, "Needs attention" + "Up next" cards. Metric grid and recent-activity card removed from Home.
+- Validation: tsc ✓, eslint ✓, build ✓, runtime `/` + `/assistant` 200 with new sections present.
+- Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–12 implemented; 9 deferred. Module 12 status: done, **user approval pending**.
+- Modules 0–8, 10–13 implemented; 9 deferred. Module 13 status: done, **user approval pending**.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -13,7 +14,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On approval: Module 13 — Home greeting-first redesign (hero greeting + ambient visualizer, direct ask input → Assistant, Up next timeline, needs-attention; retire 4 metric cards).
+On Module 13 approval: discuss Module 14 — polish items (404, tab titles, shortcut help `?`) vs OpenJarvis integration prep (API client seam, streaming, Web Audio). Module 12 approval included the 48pt smoothing + full-state voice tour revisions.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

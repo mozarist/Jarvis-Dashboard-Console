@@ -1,80 +1,40 @@
 import {
   Brain,
   CalendarCheck,
-  CheckCircle,
   Code,
   Coffee,
-  Fire,
   ListChecks,
   Rocket,
-  Target,
-  Users,
   type Icon,
 } from "@phosphor-icons/react"
 
 import type { JarvisState } from "@/components/jarvis/jarvis-types"
 
-export type OverviewCard = {
-  label: string
-  value: string
-  hint: string
-  icon: Icon
-}
-
-export const overviewCards: OverviewCard[] = [
-  {
-    label: "Tasks due today",
-    value: "5",
-    hint: "2 high priority",
-    icon: ListChecks,
-  },
-  { label: "Focus time", value: "3h 20m", hint: "Goal 5h", icon: Fire },
-  { label: "Meetings", value: "2", hint: "Next at 14:00", icon: CalendarCheck },
-  {
-    label: "Memory recall",
-    value: "128",
-    hint: "12 new this week",
-    icon: Brain,
-  },
-]
-
-export type ActivityItem = {
+export type AttentionItem = {
   icon: Icon
   title: string
   meta: string
-  when: string
+  href: string
 }
 
-export const recentActivity: ActivityItem[] = [
+export const needsAttention: AttentionItem[] = [
   {
-    icon: CheckCircle,
-    title: "Completed 'Review Q3 roadmap'",
-    meta: "Tasks",
-    when: "12m ago",
+    icon: ListChecks,
+    title: "5 tasks due today",
+    meta: "2 high priority",
+    href: "/tasks",
   },
   {
-    icon: Code,
-    title: "Committed fix in jarvis-dashboard",
-    meta: "Engineering",
-    when: "48m ago",
-  },
-  {
-    icon: Users,
-    title: "Design sync notes saved to memory",
-    meta: "Memory",
-    when: "2h ago",
-  },
-  {
-    icon: Target,
-    title: "Focus session goal reached (50m)",
-    meta: "Focus",
-    when: "3h ago",
+    icon: CalendarCheck,
+    title: "Design sync at 14:00",
+    meta: "45m · Video call",
+    href: "/assistant?q=Prep%20me%20for%20the%2014%3A00%20design%20sync",
   },
   {
     icon: Rocket,
-    title: "Deploy preview ready for review",
-    meta: "Engineering",
-    when: "Yesterday",
+    title: "Deploy preview awaiting review",
+    meta: "jarvis-dashboard",
+    href: "/engineering",
   },
 ]
 
