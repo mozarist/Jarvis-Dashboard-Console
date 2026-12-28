@@ -9,10 +9,20 @@
 | 3 | Home Dashboard | Approved |
 | 4 | Assistant Workspace | Approved (incl. user layout tweaks) |
 | 5 | Voice Experience | Approved |
-| 6 | Productivity & Workspace Pages | Done — pending user approval |
-| 7 | Global Interactions & QA | Pending |
+| 6 | Productivity & Workspace Pages | Approved |
+| 7 | Global Interactions & QA | Done — pending user approval |
 
-**Current module:** 6 (awaiting approval). **Approved modules:** 0–5. **Pending user feedback:** review the six workspace pages, approve Module 6, then authorize Module 7.
+**Current module:** 7 (awaiting approval). **Approved modules:** 0–6. **Pending user feedback:** final review (palette `Ctrl/Cmd+K`), approve Module 7 to close the roadmap.
+
+## Module 7 — files changed
+- Created: `lib/mock/commands.ts`, `components/command-palette.tsx`; shadcn: `components/ui/{command,dialog,input-group}.tsx` (cmdk dep).
+- Modified: `app/(dashboard)/layout.tsx` (palette mounted), `components/site-header.tsx` (Search enabled → opens palette), `docs/*`.
+
+## Module 7 — architecture decisions
+- Palette groups: Navigate (8 routes), Actions (voice session, theme toggle, sidebar toggle), Ask J.A.R.V.I.S (3 prompts → `/assistant?q=`). Theme/sidebar actions are rendered inline (state-dependent labels) and share `remember()` tracking.
+- Recents: last 5 run commands in `localStorage` (`jarvis:recent-commands`), deduped, shown first; storage failures swallowed.
+- Universal shortcut: `Ctrl/Cmd+K` toggles (skips typing targets via native `keydown` — no conflict with composer); `Ctrl/Cmd+B` sidebar and `d` theme hotkeys pre-existed. Header Search dispatches `jarvis:open-palette` (mounted bridge) instead of prop-drilling through the server layout.
+- A11y review: all icon buttons labeled (existing), palette is cmdk (listbox semantics + arrow keys), focus-visible rings from theme, `aria-pressed` on toggles, reduced-motion CSS guard (Module 2), responsive: sidebar sheet on mobile, grids collapse, settings tabs icon-only <sm.
 
 ## Module 6 — files changed
 - Created: `lib/mock/workspace.ts` (all six pages' typed mock data), `components/workspace/{tasks,apps,engineering,memory,activity,settings}-workspace.tsx`; shadcn: `components/ui/{tabs,switch,checkbox,select,label}.tsx`.
@@ -95,4 +105,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 6 → implement Module 7 (Global Interactions & QA): command palette (Cmd/Ctrl+K), keyboard shortcuts, responsive/a11y review, final typecheck/lint/build.
+Roadmap complete pending Module 7 approval. Future (out of scope): real backends — LLM provider, Web Audio voice, OAuth for Connected Apps, persistence sync.

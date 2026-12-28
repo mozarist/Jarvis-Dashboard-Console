@@ -4,6 +4,7 @@ import * as React from "react"
 import { useTheme } from "next-themes"
 import { Bell, MagnifyingGlass, Moon, Sun } from "@phosphor-icons/react"
 
+import { openCommandPalette } from "@/components/command-palette"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
@@ -46,7 +47,7 @@ export function SiteHeader() {
 
         <SidebarTrigger className="-ml-1" />
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground font-heading">
+        <div className="flex items-center gap-2 font-heading text-sm text-muted-foreground">
           <span>J.A.R.V.I.S</span>
           <span aria-hidden="true" className="text-muted-foreground/50">
             /
@@ -59,8 +60,8 @@ export function SiteHeader() {
             variant="outline"
             size="sm"
             className="hidden text-muted-foreground shadow-none md:inline-flex"
-            aria-label="Search (coming in Module 7)"
-            disabled
+            aria-label="Open command palette (Ctrl or Command K)"
+            onClick={openCommandPalette}
           >
             <MagnifyingGlass weight="regular" />
             <span className="hidden lg:inline">Search</span>
