@@ -8,11 +8,23 @@
 | 2 | Jarvis Visual Identity | Approved |
 | 3 | Home Dashboard | Approved |
 | 4 | Assistant Workspace | Approved (incl. user layout tweaks) |
-| 5 | Voice Experience | Done — pending user approval |
-| 6 | Productivity & Workspace Pages | Pending |
+| 5 | Voice Experience | Approved |
+| 6 | Productivity & Workspace Pages | Done — pending user approval |
 | 7 | Global Interactions & QA | Pending |
 
-**Current module:** 5 (awaiting approval). **Approved modules:** 0–4. **Pending user feedback:** try voice stage at `/assistant/voice`, approve Module 5, then authorize Module 6.
+**Current module:** 6 (awaiting approval). **Approved modules:** 0–5. **Pending user feedback:** review the six workspace pages, approve Module 6, then authorize Module 7.
+
+## Module 6 — files changed
+- Created: `lib/mock/workspace.ts` (all six pages' typed mock data), `components/workspace/{tasks,apps,engineering,memory,activity,settings}-workspace.tsx`; shadcn: `components/ui/{tabs,switch,checkbox,select,label}.tsx`.
+- Modified: the six placeholder `page.tsx` files (now delegate to workspaces), `docs/*`.
+
+## Module 6 — architecture decisions
+- All pages: icon-free server `page.tsx` → client workspace (Phosphor rule). One mock module for the whole module; no per-page data files.
+- Tasks: local state — checkbox toggles done, status button cycles todo→in-progress→done, filters (All/To do/In progress/Done/High priority), Enter-to-add.
+- Connected Apps: clearly badged mock; connect/disconnect flips status + lastSync locally. Google services use Phosphor `GoogleLogo`; GitHub/Spotify use their logo icons.
+- Memory: live text search (title+body) + category chips; empty state.
+- Settings: shadcn Tabs (Appearance/Personality/Voice/Notifications); theme controls reuse the real `next-themes` toggle; motion/sound switches disabled with honest hints (OS-driven / not wired).
+- Runtime-verified all six routes return 200 with content (prod server smoke test).
 
 ## Module 5 — files changed
 - Created: `lib/mock/voice.ts` (phases, hints, scripted dialogue), `components/voice/voice-stage.tsx`, `app/(dashboard)/assistant/voice/page.tsx`.
@@ -83,4 +95,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 5 → implement Module 6 (Productivity & Workspace Pages): Tasks, Connected Apps, Engineering, Memory, Activity, Settings (mock data + local state).
+User approval of Module 6 → implement Module 7 (Global Interactions & QA): command palette (Cmd/Ctrl+K), keyboard shortcuts, responsive/a11y review, final typecheck/lint/build.
