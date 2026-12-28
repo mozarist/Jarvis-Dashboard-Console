@@ -38,6 +38,13 @@ Light + `.dark` variants exist for: background, foreground, card(+fg), popover(+
 - `data-slot` attributes on primitives; CVA variants in `components/ui/button.tsx`.
 - Prettier with `prettier-plugin-tailwindcss`. ESLint: next core-web-vitals + typescript.
 
+## Reporting rules (user-mandated, added 2026-12-28)
+- Every module report MUST include a ready-to-copy git commit message matching the actual diff of that module.
+- NEVER run `git commit`, `git add`, or `git push` — the user copies the message and commits/pushes themselves.
+- Commit message covers all uncommitted changes belonging to the report (code + docs).
+
 ## Lessons / notes
 - Next 16 has breaking changes vs training data — always check `node_modules/next/dist/docs/` before writing code (per `AGENTS.md`).
 - shadcn here = Base UI primitives; check `@base-ui/react` API, not Radix docs.
+- Module 1 (approved 2026-12-28 pending final sign-off): official shadcn sidebar w/ `collapsible="icon"` + cookie state; upstream `use-mobile` needed `useSyncExternalStore` fix for the new eslint rule — prefer that pattern for media-query hooks.
+- Routes live in `app/(dashboard)/` group; Home is that group's `page.tsx` (`/`). Nav metadata centralized in `lib/navigation.ts`.

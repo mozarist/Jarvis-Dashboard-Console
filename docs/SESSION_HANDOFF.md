@@ -1,12 +1,11 @@
 # Session Handoff
 
-## Last session (Module 0)
-- Audited untouched `create-next-app` + shadcn starter; verified Next 16.5.3, React 19.3.1, Tailwind v4, Base UI primitives, Phosphor 2.1.10, neutral oklch tokens, Geist/Merriweather fonts, system theme.
-- Created the three journal docs. No implementation changes.
+## Last session (Module 1)
+- User approved Module 0. Implemented application shell: shadcn sidebar (collapsible icon mode, cookie state), header w/ theme toggle, `(dashboard)` route group, placeholder pages for all 8 routes, nav config in `lib/navigation.ts`.
+- Validation: tsc ✓, eslint ✓ (after `useSyncExternalStore` fix to `hooks/use-mobile.ts`), `next build` ✓.
 
 ## Current state
-- Codebase = starter (`app/page.tsx` placeholder, only `components/ui/button.tsx`).
-- Module 0 status: done, **user approval pending**. Do NOT start Module 1 until approved.
+- Shell live at all routes; pages are placeholders. Module 1 status: done, **user approval pending**. Do NOT start Module 2 until approved.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -14,7 +13,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On approval: Module 1 — Application Shell (sidebar/header/layout, shadcn sidebar+tooltip patterns, Phosphor, responsive). Stop + report after.
+On approval: Module 2 — Jarvis visual identity (`JarvisEntity` + `JarvisVisualizer`, states, ambient/voice modes, reduced-motion). Stop + report after.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

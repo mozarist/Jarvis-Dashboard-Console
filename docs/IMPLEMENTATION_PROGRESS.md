@@ -3,8 +3,8 @@
 ## Module status
 | Module | Name | Status |
 |---|---|---|
-| 0 | Project Audit & Design Foundation | Done — pending user approval |
-| 1 | Application Shell | Pending |
+| 0 | Project Audit & Design Foundation | Approved |
+| 1 | Application Shell | Done — pending user approval |
 | 2 | Jarvis Visual Identity | Pending |
 | 3 | Home Dashboard | Pending |
 | 4 | Assistant Workspace | Pending |
@@ -12,7 +12,17 @@
 | 6 | Productivity & Workspace Pages | Pending |
 | 7 | Global Interactions & QA | Pending |
 
-**Current module:** 0 (awaiting approval). **Approved modules:** none yet. **Pending user feedback:** approve Module 0 audit/plan, then authorize Module 1.
+**Current module:** 1 (awaiting approval). **Approved modules:** 0. **Pending user feedback:** approve Module 1 shell, then authorize Module 2.
+
+## Module 1 — files changed
+- Created: `components/app-sidebar.tsx`, `components/site-header.tsx`, `lib/navigation.ts`, `app/(dashboard)/layout.tsx`, `app/(dashboard)/page.tsx` (Home placeholder), `app/(dashboard)/{assistant,tasks,connected-apps,engineering,memory,activity,settings}/page.tsx` (shell placeholders); shadcn: `components/ui/{avatar,card,input,separator,sheet,sidebar,skeleton,tooltip}.tsx`; `hooks/use-mobile.ts`.
+- Modified: `app/layout.tsx` (added `TooltipProvider`). Fixed upstream `use-mobile` lint error via `useSyncExternalStore`.
+
+## Module 1 — architecture decisions
+- Official shadcn sidebar adapted (Base UI render API, `collapsible="icon"`, cookie-persisted state read server-side in layout); `render={<Link/>}` for nav buttons.
+- Nav data centralized in `lib/navigation.ts` (Phosphor `Icon` types, `regular` weight); active state from `usePathname`.
+- Tactile detail scoped to components (brand tile inset highlight, placeholder card soft shadow + top-edge highlight); theme tokens untouched.
+- Route group `(dashboard)` so Home lives at `/`; all routes real URLs for later modules.
 
 ## Module 0 — files changed
 - Created: `docs/PROJECT_JOURNAL.md`, `docs/IMPLEMENTATION_PROGRESS.md`, `docs/SESSION_HANDOFF.md`
@@ -24,8 +34,9 @@
 - Routes under App Router `(dashboard)` group with shell layout; Home at `/`.
 
 ## Known issues / limitations
-- Only `button` installed; `page.tsx` is starter. No shell, entity, or pages yet (expected pre-Module 1).
+- Header search/notifications are disabled placeholders (palette lands in Module 7).
+- Placeholder pages have no content yet (Modules 3–6).
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 0 → implement Module 1 (Application Shell).
+User approval of Module 1 → implement Module 2 (Jarvis visual identity).
