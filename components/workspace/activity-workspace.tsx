@@ -22,7 +22,7 @@ export function ActivityWorkspace() {
           Activity
         </h1>
         <p className="text-sm text-muted-foreground">
-          Everything across your workspace, newest first (mock).
+          Everything across your workspace, newest first.
         </p>
       </div>
 

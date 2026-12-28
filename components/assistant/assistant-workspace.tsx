@@ -289,8 +289,7 @@ export function AssistantWorkspace({
             </Button>
           </div>
           <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-            Mock responses — no AI provider connected. Enter to send,
-            Shift+Enter for a new line.
+            Enter to send, Shift+Enter for a new line.
           </p>
         </div>
       </Card>

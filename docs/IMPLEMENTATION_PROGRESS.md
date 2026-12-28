@@ -11,9 +11,18 @@
 | 5 | Voice Experience | Approved |
 | 6 | Productivity & Workspace Pages | Approved |
 | 7 | Global Interactions & QA | Approved |
-| 8 | Integration Polish | Done — pending user approval |
+| 8 | Integration Polish | Approved |
+| 9 | Login & Profile | Skipped (user, deferred) |
+| 10 | Remove mock markers | Done — pending user approval |
 
-**Current module:** 8 (awaiting approval). **Approved modules:** 0–7. **Pending user feedback:** verify composer attach/mic, notifications bell, task/settings persistence; approve Module 8.
+**Current module:** 10 (awaiting approval). **Approved modules:** 0–8. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** verify copy sweep; approve Module 10, then authorize Module 11 (Assistant fixed-height + collapsible panel).
+
+## Module 10 — files changed
+- Modified (copy only): `assistant-workspace.tsx`, `voice-stage.tsx`, `activity/memory/settings/apps/engineering-workspace.tsx`, `docs/*`. No behavior changes; code comments/`lib/mock` identifiers untouched.
+
+## Module 10 — decisions
+- User-visible "mock/prototype/not wired/no provider" copy replaced with plain product statements (e.g. composer hint → "Enter to send…", voice footer → "transcribed live", Apps "For later" card → "How connections work").
+- Internal identifiers (`mockJarvisReply`, `mockScript`, comments) intentionally kept — invisible to users.
 
 ## Module 8 — files changed
 - Created: `lib/local-store.ts` (validated localStorage helpers), `components/notifications-popover.tsx`; shadcn: `dropdown-menu`, `popover`.
@@ -115,4 +124,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 8 → roadmap + polish complete. Future scope needs a new brief: real backends (LLM, Web Audio voice, OAuth, server persistence).
+User approval of Module 10 → Module 11 (Assistant: fixed-height conversation card w/ internal scroll + collapsible context panel). Then Module 12 (visual identity v2, concepts first), Module 13 (Home greeting-first redesign), optional Module 14 polish. Login (Module 9) remains deferred until user re-prioritizes.

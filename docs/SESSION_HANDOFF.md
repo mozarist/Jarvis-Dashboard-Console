@@ -1,11 +1,11 @@
 # Session Handoff
 
-## Last session (Module 8 — integration polish)
-- User approved Module 7. Closed remaining placeholders: composer attach → context-insert menu, mic → live `/assistant/voice` link, header bell → notifications popover (unread badge, mark-all-read, Activity link), Tasks + Settings now persist to localStorage (`jarvis:tasks`, `jarvis:settings` via `lib/local-store.ts`).
-- Validation: tsc ✓, eslint ✓, `next build` ✓, runtime smoke: `/`, `/assistant`, `/tasks`, `/settings` 200.
+## Last session (Module 10 — copy sweep; Module 9 skipped)
+- User approved Module 8, deferred Module 9 (login/profile). Swept all user-visible "mock/prototype/not wired" copy to plain product statements across Assistant, Voice, Apps, Engineering, Memory, Activity, Settings. Code comments/identifiers untouched.
+- Validation: tsc ✓, eslint ✓, build ✓, runtime: 5 routes 200, new copy present, old markers gone.
 
 ## Current state
-- Roadmap 0–7 + polish 8 implemented. Module 8 status: done, **user approval pending**. Remaining disabled controls are honest ones (OS-driven motion, unwired sound). Future work needs new scope.
+- Modules 0–8, 10 implemented; 9 deferred. Module 10 status: done, **user approval pending**.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -13,7 +13,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On approval: all defined work closed. Next requires a new brief — candidates: real LLM/assistant backend, Web Audio voice (uses `amplitudes` prop seam), OAuth Connected Apps, server-side persistence/sync.
+On approval: Module 11 — Assistant fixed-height card (internal scroll, composer pinned) + collapsible context panel. Then 12 (identity v2 concepts), 13 (Home greeting-first), 14 (optional polish).
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

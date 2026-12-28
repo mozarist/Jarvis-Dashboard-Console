@@ -42,7 +42,7 @@ export function EngineeringWorkspace() {
           Engineering
         </h1>
         <p className="text-sm text-muted-foreground">
-          Active projects and development activity (mock).
+          Active projects and development activity.
         </p>
       </div>
 
@@ -70,7 +70,7 @@ export function EngineeringWorkspace() {
               {engineeringCollaborator.detail}
             </p>
           </div>
-          <Badge variant="secondary">Mock collaborator</Badge>
+          <Badge variant="secondary">Collaborator</Badge>
         </CardContent>
       </Card>
 

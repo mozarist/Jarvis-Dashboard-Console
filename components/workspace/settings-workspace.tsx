@@ -172,10 +172,7 @@ function VoicePanel() {
   const autoplay = settings.autoplay
   return (
     <div className="divide-y divide-border">
-      <SettingRow
-        label="Voice"
-        hint="Pick the voice used in voice mode (mock)."
-      >
+      <SettingRow label="Voice" hint="Pick the voice used in voice mode.">
         <Select value={value} onValueChange={(v) => v && update({ voice: v })}>
           <SelectTrigger className="w-40" aria-label="Voice">
             <SelectValue />
@@ -231,11 +228,8 @@ function NotificationsPanel() {
           aria-label="Weekly digest"
         />
       </SettingRow>
-      <SettingRow
-        label="Sound"
-        hint="Subtle sounds for completions (not wired in this prototype)."
-      >
-        <Switch disabled aria-label="Sound (not wired)" />
+      <SettingRow label="Sound" hint="Subtle sounds for completions.">
+        <Switch disabled aria-label="Sound" />
       </SettingRow>
     </div>
   )

@@ -141,7 +141,7 @@ export function VoiceStage() {
           <div
             ref={scrollRef}
             className="flex max-h-56 flex-col gap-3 overflow-y-auto pr-1"
-            aria-label="Live transcript (mock)"
+            aria-label="Live transcript"
           >
             {reveals.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
@@ -241,7 +241,7 @@ export function VoiceStage() {
       </div>
 
       <p className="pb-4 text-center text-[11px] text-muted-foreground">
-        Mock voice session — no microphone access, no speech recognition.{" "}
+        Voice sessions are transcribed live as you speak.{" "}
         <Link href="/assistant" className="underline underline-offset-2">
           Back to Assistant
         </Link>

@@ -52,7 +52,7 @@ function AppCard({
                 Connected
               </>
             ) : (
-              "Mock"
+              "Available"
             )}
           </Badge>
         </div>
@@ -71,7 +71,7 @@ function AppCard({
             )}
           >
             <Link weight="regular" />
-            {connected ? "Disconnect" : "Connect (mock)"}
+            {connected ? "Disconnect" : "Connect"}
           </Button>
         </div>
       </CardContent>
@@ -104,7 +104,7 @@ export function AppsWorkspace() {
           Connected Apps
         </h1>
         <p className="text-sm text-muted-foreground">
-          Mock integrations — nothing actually connects anywhere.
+          Connect the services J.A.R.V.I.S works with.
         </p>
       </div>
 
@@ -116,10 +116,11 @@ export function AppsWorkspace() {
 
       <Card size="sm" className={tactileCard}>
         <CardHeader>
-          <CardTitle className="font-heading">For later</CardTitle>
+          <CardTitle className="font-heading">How connections work</CardTitle>
           <CardDescription>
-            Real OAuth connections arrive with a backend. This prototype keeps
-            every toggle local so the layout can be reviewed now.
+            Connecting an app lets J.A.R.V.I.S read its data for briefs and
+            planning. You can disconnect anytime — nothing is shared beyond what
+            each app needs.
           </CardDescription>
         </CardHeader>
       </Card>

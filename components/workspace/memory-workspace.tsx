@@ -50,7 +50,7 @@ export function MemoryWorkspace() {
           Memory
         </h1>
         <p className="text-sm text-muted-foreground">
-          {memoryEntries.length} entries J.A.R.V.I.S remembers (mock)
+          {memoryEntries.length} entries J.A.R.V.I.S remembers
         </p>
       </div>
 
