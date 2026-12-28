@@ -1,6 +1,13 @@
 import type { JarvisState } from "@/components/jarvis/jarvis-types"
 
-export type VoicePhase = "idle" | "listening" | "thinking" | "speaking"
+export type VoicePhase =
+  | "idle"
+  | "listening"
+  | "thinking"
+  | "speaking"
+  | "working"
+  | "success"
+  | "error"
 
 export type TranscriptLine = {
   id: string
@@ -15,6 +22,9 @@ export const phaseToVisualState: Record<VoicePhase, JarvisState> = {
   listening: "listening",
   thinking: "thinking",
   speaking: "speaking",
+  working: "working",
+  success: "success",
+  error: "error",
 }
 
 export const phaseHint: Record<VoicePhase, string> = {
@@ -22,6 +32,9 @@ export const phaseHint: Record<VoicePhase, string> = {
   listening: "Listening… speak now.",
   thinking: "J.A.R.V.I.S is thinking…",
   speaking: "J.A.R.V.I.S is speaking.",
+  working: "J.A.R.V.I.S is working on it…",
+  success: "Done.",
+  error: "Something needs your attention.",
 }
 
 /** Scripted mock dialogue — the "user" lines are typed out during listening,
@@ -50,6 +63,24 @@ export const mockScript: TranscriptLine[] = [
     speaker: "jarvis",
     text: "Of course — I'll prep a 30-second brief five minutes before, with the decisions from last week's sync.",
     time: "14:03",
+  },
+  {
+    id: "v5",
+    speaker: "you",
+    text: "Great. Now pull yesterday's engineering notes and line up today's commits.",
+    time: "14:04",
+  },
+  {
+    id: "v6",
+    speaker: "jarvis",
+    text: "Working on it — gathering your commits and the session summary now.",
+    time: "14:04",
+  },
+  {
+    id: "v7",
+    speaker: "jarvis",
+    text: "All set: three commits lined up and the brief is ready for the sync.",
+    time: "14:05",
   },
 ]
 

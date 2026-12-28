@@ -76,23 +76,47 @@ export function VoiceStage() {
     }
   }
 
+  /** Schedules a phase beat (working/success/error showcase). */
+  function beat(phase: VoicePhase, delay: number) {
+    const id = window.setTimeout(() => setPhase(phase), delay)
+    timersRef.current.push(id)
+  }
+
   function playScript() {
     clearTimers()
     setReveals([])
     setMuted(false)
+
+    // Full state tour: listening → thinking → speaking → working (spin) →
+    // success (circle) → error (triangle alert) → idle. v6's "working on it"
+    // line is spoken in the working state so the geometry is visible.
+    const linePhase: Record<string, VoicePhase> = {
+      v6: "working",
+    }
 
     let at = 0
     mockScript.forEach((line) => {
       const isUser = line.speaker === "you"
       const startDelay = at
       const id = window.setTimeout(() => {
-        setPhase(isUser ? "listening" : "speaking")
+        setPhase(linePhase[line.id] ?? (isUser ? "listening" : "speaking"))
         speakLine(line, () => {
-          setPhase("thinking")
+          if (line.id === "v6") {
+            beat("success", 500)
+          } else if (line.id === "v7") {
+            beat("error", 500)
+            beat("idle", 2800)
+          } else {
+            setPhase("thinking")
+          }
         })
       }, startDelay)
       timersRef.current.push(id)
       at += revealDurationMs(line.text) + 700
+      // Leave room after v6 for its success beat before v7 starts.
+      if (line.id === "v6") at += 500
+      // Leave room after v7 for the error → idle outro.
+      if (line.id === "v7") at += 2300
     })
 
     const endId = window.setTimeout(() => setPhase("idle"), at + 400)

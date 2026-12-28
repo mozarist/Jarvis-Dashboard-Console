@@ -14,9 +14,19 @@
 | 8 | Integration Polish | Approved |
 | 9 | Login & Profile | Skipped (user, deferred) |
 | 10 | Remove mock markers | Approved |
-| 11 | Assistant fixed-height + collapsible panel | Done — pending user approval |
+| 11 | Assistant fixed-height + collapsible panel | Approved |
+| 12 | Visual identity v2 | Done — pending user approval |
 
-**Current module:** 11 (awaiting approval). **Approved modules:** 0–8, 10. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** verify fixed-height chat + panel toggle; approve Module 11, then authorize Module 12 (visual identity v2 concepts).
+**Current module:** 12 (awaiting approval). **Approved modules:** 0–8, 10, 11. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review the living blob (Home/Assistant/Voice); approve Module 12, then authorize Module 13 (Home greeting-first redesign).
+
+## Module 12 — files changed
+- Modified: `components/jarvis/jarvis-entity.tsx` (v2 blob + face), `app/globals.css` (scoped `--animate-jarvis-morph/-fast/-blink/-gradient-drift` + keyframes; existing tokens untouched), `docs/*`.
+
+## Module 12 — decisions
+- Direction B (user-picked): morphing blob + minimal eyes — frog mascot rejected as off-brand (playful pet vs professional partner) and too heavy (Three.js WebGL for a 44px header avatar).
+- Blob border-radius morphs continuously in all states (9s loop; thinking 4.5s + existing rotate/scale combo); idle gradient drifts via background-position; state changes blend through 700ms transitions on transform/background/border-radius instead of hard class swaps.
+- Face: pill eyes blink (idle/listening/working), glance/squint per state (thinking up-right squint, listening widen+glance, speaking happy arcs, success happy, error down-squint); hidden below 48px so small avatars stay clean silhouettes. Reduced-motion guard from Module 2 covers the new animations.
+- **Revision (user): shapes change per state + fix pop on Voice.** Root cause of the voice-stage pop: one element carried both border-radius morph and transform animations (they override each other), so state swaps jumped. v3 separates layers: shape layer = `clip-path` polygons interpolating via 700ms transitions (blob morph loop at idle/speaking; circle listening/success; wide thinking; spinning squircle working; triangle error); motion layer = transforms only; face counter-spins during working. **Revision 2 (user): 16-vertex polygons looked faceted/jaggy vs the smooth border-radius blob** — shapes regenerated as 48 vertices (Catmull-Rom spline + arc-length resample; triangle lightly corner-pressed) in entity + keyframes. Voice session now tours all states (listening→thinking→speaking→working→success→error) via extended script v5–v7.
 
 ## Module 11 — files changed
 - Modified: `components/assistant/assistant-workspace.tsx` only (+ docs).
@@ -132,4 +142,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 11 → Module 12 (visual identity v2 concepts — user picks before productionizing). Then Module 13 (Home greeting-first redesign), optional Module 14 polish. Login (Module 9) remains deferred until user re-prioritizes.
+User approval of Module 12 → Module 13 (Home greeting-first redesign: hero greeting + ambient entity, direct ask input, Up next / needs-attention, retire metric-card grid). Optional Module 14 polish after. Login (Module 9) remains deferred.
