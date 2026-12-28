@@ -5,14 +5,24 @@
 |---|---|---|
 | 0 | Project Audit & Design Foundation | Approved |
 | 1 | Application Shell | Approved |
-| 2 | Jarvis Visual Identity | Done — pending user approval |
-| 3 | Home Dashboard | Pending |
+| 2 | Jarvis Visual Identity | Approved |
+| 3 | Home Dashboard | Done — pending user approval |
 | 4 | Assistant Workspace | Pending |
 | 5 | Voice Experience | Pending |
 | 6 | Productivity & Workspace Pages | Pending |
 | 7 | Global Interactions & QA | Pending |
 
-**Current module:** 2 (awaiting approval). **Approved modules:** 0, 1. **Pending user feedback:** review `/jarvis-identity`, approve Module 2, then authorize Module 3.
+**Current module:** 3 (awaiting approval). **Approved modules:** 0, 1, 2. **Pending user feedback:** review Home at `/`, approve Module 3, then authorize Module 4.
+
+## Module 3 — files changed
+- Created: `lib/mock/home.ts` (typed mock data), `components/home/home-sections.tsx` (client sections), `components/ui/badge.tsx` (shadcn).
+- Modified: `app/(dashboard)/page.tsx` (Home dashboard replaces placeholder).
+- Deleted: `app/(dashboard)/jarvis-identity/page.tsx` (Module 2 review route, removed as planned).
+
+## Module 3 — architecture decisions
+- Mock data separated in `lib/mock/home.ts`; UI in `components/home/home-sections.tsx` (`"use client"` because Phosphor's barrel runs `createContext` at module scope and breaks SSR — keep icon-bearing components client-side).
+- Greeting computed server-side in `page.tsx` from local hour; page itself imports no icons.
+- Command center = two-column card (text + suggestion chips left, ambient visualizer right); suggestion chips link to `/assistant?q=...` for Module 4 to consume.
 
 ## Module 2 — files changed
 - Created: `components/jarvis/jarvis-entity.tsx`, `components/jarvis/jarvis-visualizer.tsx`, `components/jarvis/jarvis-types.ts`, `app/(dashboard)/jarvis-identity/page.tsx` (temporary review route).
@@ -49,4 +59,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 2 → implement Module 3 (Home Dashboard); remove `/jarvis-identity` review route then (or earlier if desired).
+User approval of Module 3 → implement Module 4 (Assistant Workspace): conversation layout, messages, composer, mock responses, session context panel, collaborator indicators.
