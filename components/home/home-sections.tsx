@@ -23,6 +23,8 @@ import {
   type AttentionItem,
   type ScheduleItem,
 } from "@/lib/mock/home"
+import { dueBucket } from "@/lib/task-dates"
+import { readTasks } from "@/lib/workspace-context"
 import { cn } from "@/lib/utils"
 
 /** Shared tactile card surface (matches shell placeholders). */
@@ -150,7 +152,33 @@ export function ScheduleRow({ item }: { item: ScheduleItem }) {
   )
 }
 
+/** Live task counts for the attention card (Module 25): overdue + due today
+ *  + high priority, straight from the same storage Tasks uses. Computed in
+ *  the initializer (same pattern as TasksWorkspace); server render falls
+ *  back to the mock line because storage is empty there. */
+function useTaskAttention(): AttentionItem[] {
+  const [items] = React.useState<AttentionItem[]>(() => {
+    const tasks = readTasks().filter((t) => t.status !== "done")
+    if (tasks.length === 0) return needsAttention
+    const overdue = tasks.filter((t) => dueBucket(t) === "overdue").length
+    const today = tasks.filter((t) => dueBucket(t) === "today").length
+    const high = tasks.filter((t) => t.priority === "high").length
+    const first: AttentionItem = {
+      icon: needsAttention[0].icon,
+      title:
+        overdue > 0
+          ? `${overdue} overdue task${overdue === 1 ? "" : "s"}`
+          : `${today} task${today === 1 ? "" : "s"} due today`,
+      meta: high > 0 ? `${high} high priority` : `${tasks.length} open total`,
+      href: "/tasks",
+    }
+    return [first, ...needsAttention.slice(1)]
+  })
+  return items
+}
+
 export function NeedsAttentionCard() {
+  const items = useTaskAttention()
   return (
     <Card className={tactileCard}>
       <CardHeader>
@@ -159,7 +187,7 @@ export function NeedsAttentionCard() {
       </CardHeader>
       <CardContent>
         <ul className="flex flex-col gap-1">
-          {needsAttention.map((item) => (
+          {items.map((item) => (
             <AttentionRow key={item.title} item={item} />
           ))}
         </ul>

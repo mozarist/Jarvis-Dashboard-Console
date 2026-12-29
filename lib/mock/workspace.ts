@@ -24,16 +24,105 @@ import {
 
 /* ---------------- Tasks ---------------- */
 
-export type TaskStatus = "todo" | "in-progress" | "done"
+export type TaskStatus =
+  "not-started" | "ready" | "in-progress" | "to-review" | "done"
+
+/** Workflow order left → right (board columns + status cycling). */
+export const TASK_STATUSES: TaskStatus[] = [
+  "not-started",
+  "ready",
+  "in-progress",
+  "to-review",
+  "done",
+]
+
+/** Human label per status. */
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
+  "not-started": "Not started",
+  ready: "Ready",
+  "in-progress": "In progress",
+  "to-review": "To review",
+  done: "Done",
+}
+
+/** Migrates legacy 3-status values: todo → not-started (rev 6). */
+export function migrateStatus(status: string): TaskStatus {
+  if (status === "todo") return "not-started"
+  if (
+    status === "not-started" ||
+    status === "ready" ||
+    status === "in-progress" ||
+    status === "to-review" ||
+    status === "done"
+  ) {
+    return status
+  }
+  return "not-started"
+}
 export type TaskPriority = "low" | "medium" | "high"
+
+export type Subtask = { id: string; title: string; done: boolean }
+
+export type TaskLink = { id: string; label: string; url: string }
+
+export type TaskActivity = { id: string; text: string; at: number }
 
 export type Task = {
   id: string
   title: string
   project: string
+  /** ISO date `YYYY-MM-DD`, or "" for no due date (Module 25). */
   due: string
+  /** Optional due time `HH:MM` — pairs with `due` for a fuller deadline. */
+  dueTime?: string
   priority: TaskPriority
   status: TaskStatus
+  /** Free-form brief/notes for the task (drawer detail, Module 25 rev2). */
+  notes?: string
+  /** Checklist items; progress is derived from done/total. */
+  subtasks?: Subtask[]
+  /** External references (label + URL) — the no-backend stand-in for uploads. */
+  links?: TaskLink[]
+  createdAt?: number
+  updatedAt?: number
+  activity?: TaskActivity[]
+}
+
+/** Subtask progress 0..1 (0 when there are no subtasks). */
+export function subtaskProgress(task: Task): number {
+  const subs = task.subtasks ?? []
+  if (subs.length === 0) return 0
+  return subs.filter((s) => s.done).length / subs.length
+}
+
+let activityCounter = 0
+
+/** Single mutation point: applies a patch, stamps updatedAt, and appends an
+ *  activity entry (capped). Every drawer/board edit goes through here so the
+ *  timeline stays truthful. */
+export function touchTask(
+  task: Task,
+  patch: Partial<Task>,
+  activityText?: string
+): Task {
+  const now = Date.now()
+  const next: Task = { ...task, ...patch, updatedAt: now }
+  if (activityText) {
+    next.activity = [
+      { id: `a${now}-${++activityCounter}`, text: activityText, at: now },
+      ...(task.activity ?? []),
+    ].slice(0, 20)
+  }
+  return next
+}
+
+function isoOffset(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, "0")
+  const day = String(d.getDate()).padStart(2, "0")
+  return `${y}-${m}-${day}`
 }
 
 export const initialTasks: Task[] = [
@@ -41,39 +130,63 @@ export const initialTasks: Task[] = [
     id: "t1",
     title: "Review Q3 roadmap draft",
     project: "Planning",
-    due: "Today · 12:00",
+    due: isoOffset(0),
+    dueTime: "12:00",
     priority: "high",
     status: "in-progress",
+    notes:
+      "Draft is in the Planning doc. Focus the review on scope cuts and the Q4 handoff risks.",
+    subtasks: [
+      { id: "t1-s1", title: "Skim the draft end to end", done: true },
+      { id: "t1-s2", title: "Mark scope-cut candidates", done: true },
+      { id: "t1-s3", title: "Write review comments", done: false },
+      { id: "t1-s4", title: "Send to Planning channel", done: false },
+    ],
+    links: [
+      {
+        id: "t1-l1",
+        label: "Q3 roadmap draft",
+        url: "https://drive.google.com",
+      },
+    ],
   },
   {
     id: "t2",
     title: "Fix sidebar cookie handling",
     project: "jarvis-dashboard",
-    due: "Today · 15:00",
+    due: isoOffset(0),
+    dueTime: "15:00",
     priority: "high",
-    status: "todo",
+    status: "ready",
+    notes:
+      "Cookie path breaks after login redirect. Repro: incognito, sign in, open sidebar.",
+    subtasks: [
+      { id: "t2-s1", title: "Reproduce in incognito", done: false },
+      { id: "t2-s2", title: "Patch cookie path", done: false },
+    ],
   },
   {
     id: "t3",
     title: "Prep design sync brief",
     project: "Design",
-    due: "Today · 14:00",
+    due: isoOffset(0),
+    dueTime: "14:00",
     priority: "medium",
-    status: "todo",
+    status: "in-progress",
   },
   {
     id: "t4",
     title: "Summarize yesterday's engineering session",
     project: "Memory",
-    due: "Tomorrow",
+    due: isoOffset(1),
     priority: "medium",
-    status: "todo",
+    status: "to-review",
   },
   {
     id: "t5",
     title: "Update focus block to 18:00",
     project: "Calendar",
-    due: "Today",
+    due: isoOffset(0),
     priority: "low",
     status: "done",
   },
@@ -81,9 +194,9 @@ export const initialTasks: Task[] = [
     id: "t6",
     title: "Book travel for design offsite",
     project: "Personal",
-    due: "Fri",
+    due: isoOffset(4),
     priority: "low",
-    status: "todo",
+    status: "not-started",
   },
 ]
 

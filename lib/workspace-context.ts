@@ -6,20 +6,30 @@
  * no Phosphor imports, no server env — safe anywhere.
  */
 import { TASKS_STORAGE_KEY, readJson } from "@/lib/local-store"
-import type { Task } from "@/lib/mock/workspace"
+import { migrateStatus, type Task } from "@/lib/mock/workspace"
+import {
+  formatDue,
+  migrateDue,
+  migrateDueTime,
+  sortTasks,
+} from "@/lib/task-dates"
 
 const MAX_TASKS = 6
 const MAX_SCHEDULE = 5
 
-const priorityRank: Record<Task["priority"], number> = {
-  high: 0,
-  medium: 1,
-  low: 2,
-}
-
 function isTask(x: unknown): x is Task {
   if (!x || typeof x !== "object") return false
-  const t = x as Partial<Task>
+  const t = x as Partial<Task> & { status?: unknown }
+  const statusOk =
+    typeof t.status === "string" &&
+    [
+      "todo",
+      "not-started",
+      "ready",
+      "in-progress",
+      "to-review",
+      "done",
+    ].includes(t.status)
   return (
     typeof t.id === "string" &&
     typeof t.title === "string" &&
@@ -28,33 +38,37 @@ function isTask(x: unknown): x is Task {
     (t.priority === "low" ||
       t.priority === "medium" ||
       t.priority === "high") &&
-    (t.status === "todo" || t.status === "in-progress" || t.status === "done")
+    statusOk
   )
 }
 
-/** Reads the user's tasks from local storage (validated; corrupt → []). */
+/** Reads the user's tasks from local storage (validated; corrupt → []).
+ *  Legacy free-text dues are migrated to ISO on read (Module 25). */
 export function readTasks(): Task[] {
   const raw = readJson<unknown>(TASKS_STORAGE_KEY, [])
   if (!Array.isArray(raw)) return []
-  return raw.filter(isTask)
+  return raw.filter(isTask).map((t) =>
+    migrateDueTime({
+      ...t,
+      status: migrateStatus(t.status),
+      due: migrateDue(t.due),
+    })
+  )
 }
 
 /** Compact, prompt-ready snapshot of what's active right now. Active tasks
- *  (not done) sorted by priority, then the day's schedule. Empty string when
- *  there's nothing to say — the proxy then skips injection entirely. */
+ *  (not done) in display order (overdue → today → upcoming), then the day's
+ *  schedule. Empty string when there's nothing to say — the proxy then
+ *  skips injection entirely. */
 export function buildWorkspaceContext(
   tasks: Task[],
   schedule: Array<{ time: string; title: string; meta: string }>
 ): string {
-  const active = tasks
-    .filter((t) => t.status !== "done")
-    .sort(
-      (a, b) =>
-        priorityRank[a.priority] - priorityRank[b.priority] ||
-        (a.status === "in-progress" ? -1 : 1) -
-          (b.status === "in-progress" ? -1 : 1)
-    )
-    .slice(0, MAX_TASKS)
+  const now = new Date()
+  const active = sortTasks(
+    tasks.filter((t) => t.status !== "done"),
+    now
+  ).slice(0, MAX_TASKS)
 
   const lines: string[] = []
   if (active.length > 0) {
@@ -64,11 +78,21 @@ export function buildWorkspaceContext(
     )
     for (const t of active) {
       const flags = [
-        t.priority === "high" ? "prioritas tinggi" : null,
-        t.status === "in-progress" ? "sedang dikerjakan" : null,
+        t.priority === "high" ? "high priority" : null,
+        t.status === "in-progress" ? "in progress" : null,
       ].filter(Boolean)
+      const subs = t.subtasks ?? []
+      const subInfo =
+        subs.length > 0
+          ? `, subtasks ${subs.filter((s) => s.done).length}/${subs.length} done`
+          : ""
+      const notes = t.notes?.trim()
+        ? ` — notes: ${t.notes.trim().replace(/\s+/g, " ").slice(0, 120)}${
+            t.notes.trim().length > 120 ? "…" : ""
+          }`
+        : ""
       lines.push(
-        `- ${t.title} (${t.project}, jatuh tempo ${t.due}${flags.length ? `, ${flags.join(", ")}` : ""})`
+        `- ${t.title} (${t.project}, due ${formatDue(t, now)}${flags.length ? `, ${flags.join(", ")}` : ""}${subInfo})${notes}`
       )
     }
   }

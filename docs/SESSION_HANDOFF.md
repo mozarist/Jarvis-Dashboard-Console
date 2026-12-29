@@ -1,5 +1,8 @@
 # Session Handoff
 
+## Last session (Module 25 — Tasks real + Home sync)
+- User approved Module 24 (committed `70efa2b`), picked Tasks-real over other modules. Built: ISO due dates with one-time legacy migration (`lib/task-dates.ts`), sorted Tasks list (overdue→today→upcoming→undated→done), per-row editing (priority cycle, project input, native date picker, delete), overdue counter in header, Home Needs-attention first line counted live from the same storage. Snapshot now formats human dates. Note: two Home attention items (design sync, deploy) remain mock; migration in the user's browser can't be curl-verified (client-side), logic is deterministic.
+
 ## Last session (Module 24 — workspace-context injection)
 - User approved Module 23 (committed `464a3cb`), picked workspace-context injection. Built `lib/workspace-context.ts`: client reads `harvey:tasks` (validated), builds a compact snapshot (active tasks priority-sorted, cap 6, + schedule cap 5), sends it per turn via `streamHarveyChat`'s new `context` param; `/api/chat` caps it at 2000 chars and appends it to the system prompt as a "from your data, don't invent" block. Wired into both Assistant and Voice. A/B verified: with context Harvey names today's real due tasks accurately; without it he honestly admits he can't read Tasks.
 
@@ -49,7 +52,7 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–24 implemented; 9 deferred. Module 24 status: done, **user approval pending** (Module 23 approved, committed `464a3cb`). `HARVEY_TTS_*` filled + verified live; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key). Dashboard talks to OpenJarvis (loopback) via `.env.local`, including the live-events WS relay and per-turn workspace-context injection.
+- Modules 0–8, 10–25 implemented; 9 deferred. Module 25 status: done, **user approval pending** (Module 24 approved, committed `70efa2b`). `HARVEY_TTS_*` filled + verified live; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key). Dashboard talks to OpenJarvis (loopback) via `.env.local`, including the live-events WS relay and per-turn workspace-context injection.
 
 ## Boot sequence (every laptop restart)
 Two processes, order doesn't matter — dashboard retries honestly until both are up:
@@ -63,7 +66,7 @@ Check: Settings → Connection shows Connected. `jarvis init` is NOT needed agai
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 24 approval: commit via provided message; quick UI check ("task apa yang aktif hari ini?"). Keep both processes up per "Boot sequence" above; Settings → Connection should show Connected. Candidates: identity cleanup, voice live test once STT key is filled, hands-free VAD, Needs-attention ↔ Tasks sync.
+On Module 25 approval: commit via provided message; verify in browser (legacy dues migrated to real dates, row controls work, Home attention reflects counts). Keep both processes up per "Boot sequence" above; Settings → Connection should show Connected. Candidates: identity cleanup, voice live test once STT key is filled, hands-free VAD, real schedule data.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.
