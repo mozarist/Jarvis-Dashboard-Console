@@ -14,6 +14,7 @@ import {
   Trash,
 } from "@phosphor-icons/react"
 
+import { MarkdownText } from "@/components/assistant/markdown-text"
 import { HarveyEntity } from "@/components/harvey/harvey-entity"
 import type { HarveyState } from "@/components/harvey/harvey-types"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -81,7 +82,9 @@ function MessageBubble({ message }: { message: Message }) {
     return (
       <div className="flex justify-end">
         <div className="max-w-[75%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-primary-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255/0.15),0_1px_2px_0_rgb(0_0_0/0.08)]">
-          <p className="text-sm leading-relaxed">{message.content}</p>
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">
+            {message.content}
+          </p>
           <p className="mt-1 text-right text-[11px] opacity-70">
             {message.time}
           </p>
@@ -94,7 +97,12 @@ function MessageBubble({ message }: { message: Message }) {
   return (
     <div className="flex items-start gap-3">
       {isHarvey ? (
-        <HarveyEntity state="idle" size={32} className="mt-0.5" />
+        <HarveyEntity
+          state="idle"
+          size={32}
+          trackEyes={false}
+          className="mt-0.5"
+        />
       ) : (
         <Avatar className="mt-0.5 size-8 rounded-lg">
           <AvatarFallback className="rounded-lg bg-muted text-muted-foreground">
@@ -109,7 +117,9 @@ function MessageBubble({ message }: { message: Message }) {
             {message.time}
           </span>
         </p>
-        <p className="text-sm leading-relaxed">{message.content}</p>
+        <div className="text-sm leading-relaxed">
+          <MarkdownText text={message.content} />
+        </div>
       </div>
     </div>
   )

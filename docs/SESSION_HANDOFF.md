@@ -1,7 +1,7 @@
 # Session Handoff
 
 ## Last session (Module 18 — model picker + persona)
-- User approved Module 17 ("issues later"). Implemented 18: server-only `lib/harvey-server.ts` (LLM config + rich persona prompt with env user name), `/api/models` route, `/api/chat` allowlist-validated per-request model, header model picker persisted per-session. Verified persona live ("I'm H.A.R.V.E.Y … you're Azzam Mozarist"), disallowed model falls back to default.
+- User approved Module 17 ("issues later"). Implemented 18: server-only `lib/harvey-server.ts` (LLM config + rich persona prompt with env user name), `/api/models` route, `/api/chat` allowlist-validated per-request model, header model picker persisted per-session. Verified persona live ("I'm H.A.R.V.E.Y … you're Azzam Mozarist"), disallowed model falls back to default. Revisions: OpenCode-style boxed composer (picker moved into toolbar) + sidebar New chat sentinel fix; markdown bubble renderer (dependency-free, safe); avatar faces at 28px+ with opt-out pointer tracking.
 - Validation: tsc ✓, eslint ✓, build ✓, runtime `/api/models` + persona E2E ✓.
 
 ## Last session (Module 17 — chat sessions)

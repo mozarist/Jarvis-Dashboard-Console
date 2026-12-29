@@ -82,6 +82,10 @@ export type HarveyEntityProps = {
   state?: HarveyState
   size?: number
   className?: string
+  /** Eyes follow the pointer while idle. Default: track only at >=48px
+   *  (hero/voice instances). Small avatars pass `trackEyes={false}` to keep
+   *  their static face without pointer tracking. */
+  trackEyes?: boolean
 }
 
 /**
@@ -90,14 +94,15 @@ export type HarveyEntityProps = {
  *   with CSS transitions (error arrives as a triangle, working as a spinning
  *   squircle, thinking widens, success rounds into a circle).
  * - Motion layer: breathe/listen/speak/work transforms only.
- * - Face layer: minimal pill eyes (blink/glance/squint/happy), hidden <48px.
+ * - Face layer: minimal pill eyes (blink/glance/squint/happy), hidden <28px.
  */
 export function HarveyEntity({
   state = "idle",
   size = 96,
   className,
+  trackEyes: trackEyesProp,
 }: HarveyEntityProps) {
-  const showFace = size >= 48
+  const showFace = size >= 28
   const face = stateFace[state]
   const blink = state === "idle" || state === "listening"
 
@@ -106,7 +111,8 @@ export function HarveyEntity({
   // fine pointer, and off under reduced-motion (matches the CSS guard).
   const rootRef = React.useRef<HTMLDivElement>(null)
   const eyesRef = React.useRef<HTMLDivElement>(null)
-  const trackEyes = state === "idle" && showFace
+  const trackEyes =
+    state === "idle" && showFace && (trackEyesProp ?? size >= 48)
 
   React.useEffect(() => {
     if (!trackEyes) return

@@ -34,6 +34,8 @@
 - Persona moved server-side: `buildSystemPrompt()` in `lib/harvey-server.ts` injects `HARVEY_USER_NAME` from env, so identity + user name are known to every model/turn without exposing env to the browser. Verified live: "Who are you… my name?" → "I'm H.A.R.V.E.Y … and you're Azzam Mozarist." Disallowed model id falls back to default (200, no error bubble).
 - Picker: compact Base UI `Select` in the Assistant header (hidden <sm), catalog from `GET /api/models`. Selection persists per-session (`ChatSession.model`) and applies from the next turn; history is resent in full every turn, so switching models mid-session keeps context (transcript-based, provider-stateless). New sessions default to the env default model.
 - Local instance allowlist set to all three ZenModule models (`deepseek-v4.1-flash,muse-ember-1.1,subq-savant-1.4`); `.env.example` ships empty (= default only).
+- **Markdown rendering (user revision)**: bubbles rendered raw text before (literal `**`, no line breaks). Added `MarkdownText`: safe React-element rendering (never `dangerouslySetInnerHTML`) for paragraphs, bold/italic, inline code, safe links (http/https/mailto only), lists, blockquotes, headings, fenced code, hr. User bubbles stay plain with `whitespace-pre-wrap`.
+- **Avatar faces (user revision)**: face threshold lowered 48px → 28px, so chat avatars (32px) and the header entity (44px) now show eyes. Pointer tracking stays opt-in per size (`>=48px` default) with explicit `trackEyes` prop — chat avatars pass `trackEyes={false}` so they never chase the cursor.
 
 ## Module 15 — files changed
 - Renamed (git mv): `components/jarvis/*` → `components/harvey/` (`harvey-entity.tsx`, `harvey-visualizer.tsx`, `harvey-types.ts`).
@@ -61,7 +63,7 @@
 - **Composer restyle (user, OpenCode reference)**: single-row bar → boxed composer: textarea on top (2 rows), toolbar row below (attach + model picker left, mic + send right) — same pattern as the reference screenshot. Model picker moved from the card header into the composer toolbar (always visible, incl. mobile).
 
 ## Module 16 — files changed
-- Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt).
+- Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt), `components/assistant/markdown-text.tsx` (dependency-free chat markdown renderer).
 - Modified: `components/assistant/assistant-workspace.tsx` (`send()` streams via proxy; abort on unmount/new send; error → error entity + bubble message), `lib/mock/assistant.ts` (`mockHarveyReply` deleted), `docs/*`. Local-only: `.env.local` filled with `HARVEY_LLM_*` (key sourced from `~/.config/opencode` zenroute config, never displayed/committed).
 
 ## Module 16 — decisions
