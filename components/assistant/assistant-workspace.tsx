@@ -29,15 +29,27 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import {
   collaborators,
   sessionContext,
   type Message,
 } from "@/lib/mock/assistant"
-import { streamHarveyChat, type ChatMessage } from "@/lib/harvey-api"
+import {
+  fetchHarveyModels,
+  streamHarveyChat,
+  type ChatMessage,
+} from "@/lib/harvey-api"
 import {
   blankSession,
+  consumeNewSessionMark,
   loadCurrentId,
   loadSessions,
   notifySessionsChanged,
@@ -145,10 +157,11 @@ export function AssistantWorkspace({
   if (!bootRef.current) {
     const loaded = loadSessions()
     const currentId = loadCurrentId()
+    const wantFresh = !!initialPrompt || consumeNewSessionMark()
     const resumed = loaded.find((s) => s.id === currentId) ?? loaded[0]
     bootRef.current = {
       sessions: loaded,
-      current: initialPrompt ? blankSession() : (resumed ?? blankSession()),
+      current: wantFresh ? blankSession() : (resumed ?? blankSession()),
     }
   }
 
@@ -164,6 +177,31 @@ export function AssistantWorkspace({
   const [draft, setDraft] = React.useState("")
   const [harveyState, setHarveyState] = React.useState<HarveyState>("idle")
   const [thinking, setThinking] = React.useState(false)
+  // Model picker: catalog from /api/models (server allowlist). Per-session:
+  // stored on the session, applied from the next turn onward.
+  const [modelOptions, setModelOptions] = React.useState<string[]>([])
+  const [defaultModel, setDefaultModel] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    let alive = true
+    fetchHarveyModels().then((data) => {
+      if (!alive || !data) return
+      setModelOptions(data.models)
+      setDefaultModel(data.default)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const activeModel = current.model ?? defaultModel ?? undefined
+
+  function changeModel(next: string | null) {
+    if (!next) return
+    const updated: ChatSession = { ...current, model: next }
+    setCurrent(updated)
+    setSessions((prev) => persist(updated, prev))
+  }
   const [panelOpen, setPanelOpen] = React.useState<boolean>(() => {
     // Collapsed by default (Module 11 decision). A saved value only wins on
     // an explicit toggle; a stale legacy `true` from the pre-rebrand key must
@@ -268,7 +306,6 @@ export function AssistantWorkspace({
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-     
   }, [])
 
   // Auto-send the Home prompt exactly once.
@@ -398,6 +435,7 @@ export function AssistantWorkspace({
     try {
       await streamHarveyChat(history, {
         signal: controller.signal,
+        model: activeModel,
         onToken: (delta) => {
           replyText += delta
           if (!shown) {
@@ -504,51 +542,8 @@ export function AssistantWorkspace({
         </ScrollArea>
 
         <div className="px-2.5 lg:px-3">
-          <div className="mx-auto flex w-full max-w-3xl items-center gap-1.5 rounded-xl border border-input bg-background/60 px-1.5 py-1.5 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.04)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 dark:bg-input/20">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Attach context"
-                    className="shrink-0"
-                  />
-                }
-              >
-                <Plus weight="regular" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="top">
-                <DropdownMenuGroup>
-                  <DropdownMenuItem
-                    onClick={() =>
-                      insertContext(
-                        "[Attached memory: Focus blocks after 18:00]"
-                      )
-                    }
-                  >
-                    <Paperclip weight="regular" />
-                    Attach memory note
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() =>
-                      insertContext("[Attached task: Review Q3 roadmap]")
-                    }
-                  >
-                    <Paperclip weight="regular" />
-                    Attach task
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() =>
-                      insertContext("[Attached: Design sync · today 14:00]")
-                    }
-                  >
-                    <Paperclip weight="regular" />
-                    Attach schedule item
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {/* Composer (OpenCode-style): textarea on top, toolbar row below. */}
+          <div className="mx-auto flex w-full max-w-3xl flex-col rounded-xl border border-input bg-background/60 shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.04)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 dark:bg-input/20">
             <Textarea
               ref={composerRef}
               value={draft}
@@ -560,28 +555,98 @@ export function AssistantWorkspace({
                 }
               }}
               placeholder="Message H.A.R.V.E.Y…"
-              rows={1}
-              className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-1.5 py-2 text-sm leading-5 shadow-none focus-visible:ring-0 dark:bg-transparent"
+              rows={2}
+              className="max-h-32 min-h-12 w-full resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
               aria-label="Message H.A.R.V.E.Y"
             />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              render={<Link href="/assistant/voice" />}
-              aria-label="Open voice mode"
-              className="shrink-0"
-            >
-              <Microphone weight="regular" />
-            </Button>
-            <Button
-              size="icon-sm"
-              onClick={() => send()}
-              disabled={!draft.trim() || thinking}
-              aria-label="Send message"
-              className="shrink-0 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.2)] active:translate-y-px"
-            >
-              <ArrowUp weight="regular" />
-            </Button>
+            <div className="flex items-center gap-1 px-1.5 pb-1.5">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Attach context"
+                      className="shrink-0"
+                    />
+                  }
+                >
+                  <Plus weight="regular" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      onClick={() =>
+                        insertContext(
+                          "[Attached memory: Focus blocks after 18:00]"
+                        )
+                      }
+                    >
+                      <Paperclip weight="regular" />
+                      Attach memory note
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() =>
+                        insertContext("[Attached task: Review Q3 roadmap]")
+                      }
+                    >
+                      <Paperclip weight="regular" />
+                      Attach task
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() =>
+                        insertContext("[Attached: Design sync · today 14:00]")
+                      }
+                    >
+                      <Paperclip weight="regular" />
+                      Attach schedule item
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <Select
+                value={activeModel ?? ""}
+                onValueChange={changeModel}
+                disabled={modelOptions.length === 0}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-auto max-w-56 border-transparent bg-transparent shadow-none hover:bg-muted/60"
+                  aria-label="Model"
+                >
+                  <SelectValue placeholder="Model" />
+                </SelectTrigger>
+                <SelectContent align="start">
+                  {modelOptions.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {m}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <span className="flex-1" />
+
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                render={<Link href="/assistant/voice" />}
+                aria-label="Open voice mode"
+                className="shrink-0"
+              >
+                <Microphone weight="regular" />
+              </Button>
+              <Button
+                size="icon-sm"
+                onClick={() => send()}
+                disabled={!draft.trim() || thinking}
+                aria-label="Send message"
+                className="shrink-0 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.2)] active:translate-y-px"
+              >
+                <ArrowUp weight="regular" />
+              </Button>
+            </div>
           </div>
         </div>
       </Card>
@@ -675,6 +740,10 @@ export function AssistantWorkspace({
                   minute: "2-digit",
                 })}
               </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Model</span>
+              <span className="font-medium">{activeModel ?? "—"}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Persona</span>

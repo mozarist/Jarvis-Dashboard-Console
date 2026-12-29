@@ -89,6 +89,20 @@ export function saveCurrentId(id: string | null) {
   writeJson(CURRENT_SESSION_KEY, id)
 }
 
+/** Sentinel: "start blank on next /assistant visit" — distinct from `null`
+ *  (never chosen → resume latest). Written by the sidebar New chat button. */
+export const NEW_SESSION_SENTINEL = "__new__"
+
+export function markNewSession() {
+  writeJson(CURRENT_SESSION_KEY, NEW_SESSION_SENTINEL)
+}
+
+export function consumeNewSessionMark(): boolean {
+  if (loadCurrentId() !== NEW_SESSION_SENTINEL) return false
+  saveCurrentId(null)
+  return true
+}
+
 /** Custom event dispatched when chats change, so other client surfaces
  *  (sidebar recents) re-read storage without a page reload. */
 export const SESSIONS_CHANGED_EVENT = "harvey:sessions-changed"

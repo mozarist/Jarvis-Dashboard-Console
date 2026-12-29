@@ -1,7 +1,11 @@
 # Session Handoff
 
+## Last session (Module 18 — model picker + persona)
+- User approved Module 17 ("issues later"). Implemented 18: server-only `lib/harvey-server.ts` (LLM config + rich persona prompt with env user name), `/api/models` route, `/api/chat` allowlist-validated per-request model, header model picker persisted per-session. Verified persona live ("I'm H.A.R.V.E.Y … you're Azzam Mozarist"), disallowed model falls back to default.
+- Validation: tsc ✓, eslint ✓, build ✓, runtime `/api/models` + persona E2E ✓.
+
 ## Last session (Module 17 — chat sessions)
-- User approved Module 16, then (planning) chose: localStorage sessions, ChatGPT semantics (Home `?q=` → new session + auto-send), model picker mid-session allowed, rich persona — split into 17 (sessions) then 18 (picker+persona). Implemented 17: `lib/chat-sessions.ts`, session boot/resume/New chat/delete/list, empty state, seed mock deleted. Two build snags fixed (React 19 `useRef` arg; persist moved out of effect per lint rule). Pre-approval revision (user): panel-default fix (stale legacy key migrated to closed), sidebar primary New chat button (Quick Create pattern), Ctrl/Cmd+Shift+O shortcut (+ help listing), Recent chats group in sidebar via sessions-changed event.
+- User approved Module 16, then (planning) chose: localStorage sessions, ChatGPT semantics (Home `?q=` → new session + auto-send), model picker mid-session allowed, rich persona — split into 17 (sessions) then 18 (picker+persona). Implemented 17: `lib/chat-sessions.ts`, session boot/resume/New chat/delete/list, empty state, seed mock deleted. Two build snags fixed (React 19 `useRef` arg; persist moved out of effect per lint rule). Pre-approval revision (user): panel-default fix (stale legacy key migrated to closed), sidebar primary New chat button (Quick Create pattern; `__new__` sentinel fix — clearing the pointer alone resumed the latest session), Ctrl/Cmd+Shift+O shortcut (+ help listing), Recent chats group in sidebar via sessions-changed event, OpenCode-style boxed composer (textarea + toolbar, model picker moved into it).
 - Validation: tsc ✓, eslint ✓, build ✓, runtime `/`, `/assistant`, `/assistant?q=` 200; mock seed 0 hits; empty-state copy present.
 
 ## Last session (Module 16 — cloud chat MVP)
@@ -23,7 +27,7 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–17 implemented; 9 deferred. Module 17 status: done, **user approval pending**.
+- Modules 0–8, 10–18 implemented; 9 deferred. Module 18 status: done, **user approval pending**.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -31,7 +35,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 17 approval: Module 18 (model picker per-session: `/api/models` proxy + `HARVEY_LLM_MODELS` allowlist in `/api/chat`; rich Harvey persona system prompt incl. env user profile). Then Module 19 voice MVP.
+On Module 18 approval: Module 19 voice MVP (mic permission + VAD endpointing → `/api/stt` Groq Whisper proxy → same chat stream → ElevenLabs TTS per sentence → playback; live amplitudes from AnalyserNode into the `amplitudes` seam). Needs `HARVEY_STT_API_KEY` + `HARVEY_TTS_API_KEY`/`HARVEY_TTS_VOICE_ID` in `.env.local`.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

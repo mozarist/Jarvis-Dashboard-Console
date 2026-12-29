@@ -7,20 +7,38 @@
 
 export type ChatMessage = { role: "user" | "assistant"; content: string }
 
-export const HARVEY_SYSTEM_PROMPT = `You are H.A.R.V.E.Y (Helpful Ally Resolving Various Everyday Yikes), a personal AI workspace assistant for one user. Personality: warm but concise, proactive, a little playful — never corporate, never chirpy. Answer in the user's language (Indonesian or English). Keep replies short unless detail is asked for: a few sentences beats a wall of text. You help with planning, tasks, schedule, memory, and engineering work. If you don't know something, say so plainly instead of inventing facts.`
+/** NOTE: the system prompt lives server-side (`lib/harvey-server.ts`) so the
+ *  user profile from env can be injected without exposing env to clients. */
 
-/** Streams a chat completion; calls onToken per delta, onDone when finished. */
+export type ModelsResponse = { default: string; models: string[] }
+
+/** Fetches the selectable brain models (server allowlist via `/api/models`). */
+export async function fetchHarveyModels(): Promise<ModelsResponse | null> {
+  try {
+    const res = await fetch("/api/models")
+    if (!res.ok) return null
+    const data = (await res.json()) as ModelsResponse
+    if (!Array.isArray(data.models) || data.models.length === 0) return null
+    return data
+  } catch {
+    return null
+  }
+}
+
+/** Streams a chat completion; calls onToken per delta. `model` is honored by
+ *  the proxy only when it is on the server allowlist. */
 export async function streamHarveyChat(
   history: ChatMessage[],
   opts: {
     onToken: (delta: string) => void
     signal?: AbortSignal
+    model?: string
   }
 ): Promise<void> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: history }),
+    body: JSON.stringify({ messages: history, model: opts.model }),
     signal: opts.signal,
   })
 

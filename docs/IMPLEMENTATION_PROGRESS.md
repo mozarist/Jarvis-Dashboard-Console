@@ -20,9 +20,20 @@
 | 14 | Polish | Approved |
 | 15 | Rebrand to H.A.R.V.E.Y | Approved |
 | 16 | Cloud chat MVP | Approved |
-| 17 | Chat sessions | Done — pending user approval |
+| 17 | Chat sessions | Approved |
+| 18 | Model picker + persona | Done — pending user approval |
 
-**Current module:** 17 (awaiting approval). **Approved modules:** 0–8, 10–16. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** verify session behavior (Home auto-send, resume, New chat); then Module 18 (model picker + persona).
+**Current module:** 18 (awaiting approval). **Approved modules:** 0–8, 10–17. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** try mid-session model switch; then Module 19 (voice MVP).
+
+## Module 18 — files changed
+- Created: `lib/harvey-server.ts` (server-only LLM config + system prompt builder), `app/api/models/route.ts`.
+- Modified: `app/api/chat/route.ts` (allowlist-validated per-request model + server-built prompt), `lib/harvey-api.ts` (prompt removed client-side; `model` param + `fetchHarveyModels`), `components/assistant/assistant-workspace.tsx` (header model picker, per-session model, Model row in context card), `.env.example`/`.env.local` (`HARVEY_LLM_MODELS`), `docs/*`.
+
+## Module 18 — decisions
+- Model selection is server-enforced: client may send `model`, proxy honors it only if in `HARVEY_LLM_MODELS` allowlist (comma-separated env; unset = only the default). This keeps a public template from becoming an open billing proxy with the operator's key.
+- Persona moved server-side: `buildSystemPrompt()` in `lib/harvey-server.ts` injects `HARVEY_USER_NAME` from env, so identity + user name are known to every model/turn without exposing env to the browser. Verified live: "Who are you… my name?" → "I'm H.A.R.V.E.Y … and you're Azzam Mozarist." Disallowed model id falls back to default (200, no error bubble).
+- Picker: compact Base UI `Select` in the Assistant header (hidden <sm), catalog from `GET /api/models`. Selection persists per-session (`ChatSession.model`) and applies from the next turn; history is resent in full every turn, so switching models mid-session keeps context (transcript-based, provider-stateless). New sessions default to the env default model.
+- Local instance allowlist set to all three ZenModule models (`deepseek-v4.1-flash,muse-ember-1.1,subq-savant-1.4`); `.env.example` ships empty (= default only).
 
 ## Module 15 — files changed
 - Renamed (git mv): `components/jarvis/*` → `components/harvey/` (`harvey-entity.tsx`, `harvey-visualizer.tsx`, `harvey-types.ts`).
@@ -38,15 +49,16 @@
 - Env naming for upcoming integration modules is born as `HARVEY_LLM_*` / `HARVEY_STT_*` / `HARVEY_TTS_*` (see `.env.example`).
 
 ## Module 17 — files changed
-- Created: `lib/chat-sessions.ts` (session model, load/save with validation, title derivation, sessions-changed event).
-- Modified: `components/assistant/assistant-workspace.tsx` (session boot semantics, persist-on-mutation, auto-send `?q=`, Chats list + New chat + delete, empty state, real session metadata, Ctrl/Cmd+Shift+O new-chat chord, panel default fix), `components/app-sidebar.tsx` (primary "New chat" button + Recent chats group), `components/shortcut-help.tsx` (new-chat shortcut listed), `lib/mock/assistant.ts` (seed `initialMessages` deleted), `docs/*`.
+- Created: `lib/chat-sessions.ts` (session model, load/save with validation, title derivation, sessions-changed event, new-session sentinel).
+- Modified: `components/assistant/assistant-workspace.tsx` (session boot semantics, persist-on-mutation, auto-send `?q=`, Chats list + New chat + delete, empty state, real session metadata, Ctrl/Cmd+Shift+O new-chat chord, panel default fix, OpenCode-style composer), `components/app-sidebar.tsx` (primary "New chat" button + Recent chats group), `components/shortcut-help.tsx` (new-chat shortcut listed), `lib/mock/assistant.ts` (seed `initialMessages` deleted), `docs/*`.
 
 ## Module 17 — decisions
 - Storage: localStorage `harvey:chat-sessions` (array) + `harvey:chat-current` (pointer), validated on read (corrupt entries dropped; only user/harvey messages kept — collaborator demo content never persists). Empty sessions are never saved.
 - Semantics (ChatGPT-style, user-picked revision): `?q=` from Home/palette/needs-attention always creates a NEW session and **auto-sends** the prompt (was prefill-only). Plain `/assistant` (sidebar) resumes the last session or starts blank. Panel: "Chats" list (title from first user message, date + count, active highlighted, hover-delete) + **New chat** button; header badge shows the current session title; session-context card shows real title/started time.
 - Persistence is called from mutation points (not an effect — `react-hooks/set-state-in-effect` lint). `current.messages` is the single source of truth; `messages` state mirrors it for rendering. Title auto-derives from the first user message (40 chars), no LLM titling.
 - Boot uses a lazy ref-guard initializer (same pattern as panel hydration) so SSR/first paint doesn't flash seeded content — seed deleted entirely, verified 0 hits in HTML.
-- **Revision (user, pre-approval)**: (1) Panel kept reopening on every visit — cause: stale legacy `jarvis:assistant-panel-open=true` read as fallback each boot. Now the new key defaults `false`, legacy is migrated once (write new key `false`, remove legacy). (2) Sidebar gets a primary **New chat** button (shadcn blocks "Quick Create" pattern: full-width primary, `+` badge, `⌃⇧O` hint) above nav groups; it clears the current pointer so `/assistant` boots blank. (3) Shortcut **Ctrl/Cmd+Shift+O** starts a new chat in Assistant (ChatGPT's chord), listed in the `?` help dialog. (4) **Recent chats** group at the bottom of the sidebar (top 8, active highlighted, click → open + set current), refreshed via a `harvey:sessions-changed` window event dispatched on every session mutation; hidden when collapsed to icons.
+- **Revision (user, pre-approval)**: (1) Panel kept reopening on every visit — cause: stale legacy `jarvis:assistant-panel-open=true` read as fallback each boot. Now the new key defaults `false`, legacy is migrated once (write new key `false`, remove legacy). (2) Sidebar gets a primary **New chat** button (shadcn blocks "Quick Create" pattern: full-width primary, `+` badge, plain-text `Ctrl+Shift+O` hint — the `⌃⇧O` glyphs rendered as arrows, replaced) above nav groups. **Bug found in review**: it only cleared the current pointer, and boot falls back to the latest session when pointer is null — so it resumed instead of blanking. Fixed with a `__new__` sentinel (`markNewSession`/`consumeNewSessionMark`) distinct from "never chosen". (3) Shortcut **Ctrl/Cmd+Shift+O** starts a new chat in Assistant (ChatGPT's chord), listed in the `?` help dialog. (4) **Recent chats** group at the bottom of the sidebar (top 8, active highlighted, click → open + set current), refreshed via a `harvey:sessions-changed` window event dispatched on every session mutation; hidden when collapsed to icons.
+- **Composer restyle (user, OpenCode reference)**: single-row bar → boxed composer: textarea on top (2 rows), toolbar row below (attach + model picker left, mic + send right) — same pattern as the reference screenshot. Model picker moved from the card header into the composer toolbar (always visible, incl. mobile).
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt).
@@ -226,4 +238,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 17 → Module 18 (model picker per-session via `/api/models` + proxy allowlist `HARVEY_LLM_MODELS`, rich Harvey persona prompt with env user profile) → Module 19 voice MVP. Login (Module 9) remains deferred.
+User approval of Module 18 → Module 19 (voice MVP: mic + VAD → `/api/stt` Groq Whisper → chat stream → ElevenLabs TTS per-sentence → live amplitudes; faster-whisper on second laptop later via env swap). Login (Module 9) remains deferred.

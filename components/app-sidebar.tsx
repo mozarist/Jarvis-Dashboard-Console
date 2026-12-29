@@ -23,6 +23,7 @@ import {
 import {
   loadCurrentId,
   loadSessions,
+  markNewSession,
   saveCurrentId,
   SESSIONS_CHANGED_EVENT,
   type ChatSession,
@@ -97,7 +98,7 @@ export function AppSidebar({ userProfile }: { userProfile: UserProfile }) {
               className="w-full justify-start gap-2"
               render={<Link href="/assistant" />}
               onClick={() => {
-                saveCurrentId(null)
+                markNewSession()
                 window.dispatchEvent(new CustomEvent(SESSIONS_CHANGED_EVENT))
               }}
               aria-keyshortcuts="Control+Shift+O Meta+Shift+O"
@@ -107,7 +108,7 @@ export function AppSidebar({ userProfile }: { userProfile: UserProfile }) {
               </span>
               New chat
               <span className="ml-auto hidden text-[10px] font-normal opacity-60 xl:inline">
-                ⌃⇧O
+                Ctrl+Shift+O
               </span>
             </Button>
           </SidebarGroupContent>
