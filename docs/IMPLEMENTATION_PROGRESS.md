@@ -24,9 +24,12 @@
 | 18 | Model picker + persona | Approved |
 | 19 | Voice MVP (push-to-talk) | Approved |
 | 20 | OpenJarvis console smoke test | Approved |
-| 21 | Per-message read-aloud (ElevenLabs) | Done — pending user approval |
+| 21 | Per-message read-aloud (ElevenLabs) | Approved |
 
-**Current module:** 21 (awaiting approval). **Approved modules:** 0–8, 10–20. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** fill `HARVEY_TTS_API_KEY` + `HARVEY_TTS_VOICE_ID` (and STT key for voice) in `.env.local`, restart, then test read-aloud + one voice turn.
+| 22 | Tool-activity surfacing | Approved |
+| 23 | Live tool activity (real-time) | Done — pending user approval |
+
+**Current module:** 23 (awaiting approval). **Approved modules:** 0–8, 10–22. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** ask a tool-shaped question in the UI and confirm the live chip spins while Harvey works, then settles; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key).
 
 ## Module 18 — files changed
 - Created: `lib/harvey-server.ts` (server-only LLM config + system prompt builder), `app/api/models/route.ts`.
@@ -97,6 +100,27 @@
 - Speech text is markdown-stripped first (`stripForSpeech`: fences/links/bold markers removed, list bullets flattened) so ElevenLabs doesn't read `**` aloud; the whole bubble is synthesized in one TTS call (fine for chat-length replies; long replies will just take a moment).
 - **ElevenLabs setup (pending user):** `HARVEY_TTS_API_KEY` + `HARVEY_TTS_VOICE_ID` are empty in `.env.local` (base URL + `eleven_flash_v2_5` model already set). Until filled, clicking the button surfaces an honest notice under the composer instead of failing silently — `/api/tts` returns 503 JSON, client shows the "add key + voice ID" hint. Same keys also unlock voice-mode speech (Module 19).
 - Accessibility: `aria-pressed` + dynamic `aria-label`/`title` per state (Read aloud / Cancel / Stop).
+
+## Module 22 — files changed
+- Created: `app/api/tools/route.ts` (traces proxy → tool chips).
+- Modified: `lib/harvey-api.ts` (`fetchHarveyTools`), `lib/mock/assistant.ts` (`Message.tools?`), `lib/chat-sessions.ts` (validate/persist tools), `components/assistant/assistant-workspace.tsx` (fetch after turn + chip render under Harvey bubbles), `docs/*`.
+
+## Module 22 — decisions
+- Root finding (user-picked direction, verified in OpenJarvis source `server/routes.py`): the agent stream (`_handle_agent_stream`) intentionally streams **only the final answer** — tool executions never enter the SSE. Raw `tool_calls` deltas only flow on the client-supplied-tools path (`_handle_stream_tools`), which bypasses the agent entirely. So surfacing tool activity from the stream is impossible by design.
+- Instead: every turn is recorded as a trace (`GET /v1/traces`, `TraceCollector` wraps agent runs). Trace steps include `tool_call` with `data: {tool, arguments, success, result}` — verified live (calculator turn → `code_interpreter`, `print(17 * 23)`, success). The new `/api/tools?q=` proxy fetches the latest traces, matches by query (last user message), extracts tool steps, and returns `{tool, detail, ok}` chips. Browser never sees the OpenJarvis base URL directly.
+- Client: after a successful stream, `fetchHarveyTools(userText)` attaches results to the reply message; persisted in the session (`Message.tools`) and re-validated on load (malformed entries dropped). Render: quiet chip row at the bottom of the Harvey bubble — Wrench icon, mono tool name, one-line argument summary (code/command/query/path…), Check/Warning for success/failure. No tools → nothing rendered.
+- Trade-off (honest): activity appears **after** the answer completes, not live during execution — the trace only exists once the turn ends. Live streaming would require patching OpenJarvis's agent stream (out of scope for the console). Match-by-query can theoretically collide if the same prompt is sent twice in a row; latest trace wins, which is the correct one in practice.
+- Voice mode turns don't attach chips yet (text chat only) — follow-up if wanted.
+
+## Module 23 — files changed
+- Created: `lib/openjarvis-events.ts` (server-only WS relay singleton), `app/api/events/route.ts` (SSE fan-out).
+- Modified: `lib/harvey-api.ts` (`subscribeToolActivity` + arg summarizer), `components/assistant/assistant-workspace.tsx` (`LiveTool` state + effect gated on `thinking` + `LiveToolActivity` render), `docs/*`.
+
+## Module 23 — decisions
+- User asked for Claude-web-style live activity ("lagi nyari di internet" terlihat real-time). Investigation: OpenJarvis **does** broadcast live events — WebSocket `/v1/agents/events` (`server/ws_bridge.py`, registered in `api_routes.include_all_routes`) forwards `inference_start/end`, `tool_call_start` (`{tool, arguments, agent}`), `tool_call_end` (`{tool, success, latency, result}`) from the EventBus in real time. Verified live with a WS probe during a calculator turn (events arrived mid-turn, before the chat response completed).
+- Architecture constraint: the browser only talks to our Next proxy (provider base URL is server-only env; a direct browser WS to loopback would break template users and leak topology). Traces can't do live either (saved at turn end). So the Next server is the relay: one shared WS to `{base}/agents/events` (backoff reconnect, closes when last subscriber leaves) → SSE `/api/events` per browser client (25s heartbeats) → `EventSource` in the workspace.
+- UI: while `thinking`, the workspace subscribes and renders `LiveToolActivity` under the typing indicator — spinner (`CircleNotch`) while running, Check/Warning on end, mono tool name + arg summary. Ephemeral by design: cleared when the turn ends; Module 22's trace-based chips remain the persisted record (no double storage).
+- Events have no turn correlation id, so the client scopes by the `thinking` window. A concurrent turn on the same server could bleed in — acceptable for a single-user console; persisted chips are still query-matched. Direct cloud providers (no WS endpoint) degrade silently to no live chips.
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt), `components/assistant/markdown-text.tsx` (dependency-free chat markdown renderer).
@@ -276,4 +300,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 21 → next: console polish (identity cleanup in OpenJarvis prompt config, workspace-context injection per turn for Tasks awareness, tool-activity surfacing from orchestrator stream) and/or Module 19's live voice test once STT/TTS keys are filled. Login (Module 9) remains deferred.
+User approval of Module 23 → next candidates: workspace-context injection per turn (Tasks awareness), identity cleanup in OpenJarvis prompt config, live voice test once `HARVEY_STT_API_KEY` (Groq) is filled, hands-free VAD. Login (Module 9) remains deferred.

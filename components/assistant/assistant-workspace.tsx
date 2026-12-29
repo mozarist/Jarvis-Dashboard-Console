@@ -5,6 +5,7 @@ import Link from "next/link"
 import {
   ArrowUp,
   ChatCircleText,
+  Check,
   Circle,
   CircleNotch,
   Microphone,
@@ -15,6 +16,8 @@ import {
   Robot,
   SpeakerHigh,
   Trash,
+  Warning,
+  Wrench,
 } from "@phosphor-icons/react"
 
 import { MarkdownText } from "@/components/assistant/markdown-text"
@@ -48,9 +51,12 @@ import {
 } from "@/lib/mock/assistant"
 import {
   fetchHarveyModels,
+  fetchHarveyTools,
   streamHarveyChat,
+  subscribeToolActivity,
   synthesizeSpeech,
   type ChatMessage,
+  type LiveToolEvent,
 } from "@/lib/harvey-api"
 import {
   blankSession,
@@ -182,8 +188,77 @@ function MessageBubble({
         <div className="text-sm leading-relaxed">
           <MarkdownText text={message.content} />
         </div>
+        {isHarvey && message.tools && message.tools.length > 0 && (
+          <ul className="mt-2 flex flex-col gap-1" aria-label="Tools used">
+            {message.tools.map((t, i) => (
+              <li
+                key={`${t.tool}-${i}`}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground"
+              >
+                <Wrench weight="regular" className="size-3.5 shrink-0" />
+                <span className="font-mono">{t.tool}</span>
+                {t.detail && (
+                  <span className="min-w-0 truncate">· {t.detail}</span>
+                )}
+                {t.ok ? (
+                  <Check
+                    weight="regular"
+                    className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-label="succeeded"
+                  />
+                ) : (
+                  <Warning
+                    weight="regular"
+                    className="size-3.5 shrink-0 text-destructive"
+                    aria-label="failed"
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
+  )
+}
+
+/** Live tool activity while a turn runs (Module 23) — ephemeral, shown only
+ *  during the turn; persisted chips still come from traces (Module 22). */
+type LiveTool = { tool: string; detail: string; running: boolean; ok: boolean }
+
+function LiveToolActivity({ tools }: { tools: LiveTool[] }) {
+  if (tools.length === 0) return null
+  return (
+    <ul className="flex flex-col gap-1" aria-label="H.A.R.V.E.Y is working">
+      {tools.map((t, i) => (
+        <li
+          key={`${t.tool}-${i}`}
+          className="flex items-center gap-1.5 text-xs text-muted-foreground"
+        >
+          {t.running ? (
+            <CircleNotch
+              weight="regular"
+              className="size-3.5 shrink-0 animate-spin"
+            />
+          ) : t.ok ? (
+            <Check
+              weight="regular"
+              className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+            />
+          ) : (
+            <Warning
+              weight="regular"
+              className="size-3.5 shrink-0 text-destructive"
+            />
+          )}
+          <span className="font-mono">{t.tool}</span>
+          {t.detail && <span className="min-w-0 truncate">· {t.detail}</span>}
+          <span className="sr-only">
+            {t.running ? "running" : t.ok ? "done" : "failed"}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -249,6 +324,35 @@ export function AssistantWorkspace({
   const [draft, setDraft] = React.useState("")
   const [harveyState, setHarveyState] = React.useState<HarveyState>("idle")
   const [thinking, setThinking] = React.useState(false)
+  // Live tool activity for the in-flight turn (Module 23). Ephemeral UI only.
+  const [liveTools, setLiveTools] = React.useState<LiveTool[]>([])
+
+  React.useEffect(() => {
+    if (!thinking) return
+    const unsubscribe = subscribeToolActivity((event: LiveToolEvent) => {
+      setLiveTools((prev) => {
+        if (event.phase === "start") {
+          return [
+            ...prev,
+            { tool: event.tool, detail: event.detail, running: true, ok: true },
+          ]
+        }
+        // End: mark the most recent running entry for this tool.
+        const idx = prev
+          .map((t, i) => ({ t, i }))
+          .reverse()
+          .find(({ t }) => t.tool === event.tool && t.running)?.i
+        if (idx === undefined) return prev
+        return prev.map((t, i) =>
+          i === idx ? { ...t, running: false, ok: event.ok } : t
+        )
+      })
+    })
+    return () => {
+      unsubscribe()
+      setLiveTools([])
+    }
+  }, [thinking])
   // Model picker: catalog from /api/models (server allowlist). Per-session:
   // stored on the session, applied from the next turn onward.
   const [modelOptions, setModelOptions] = React.useState<string[]>([])
@@ -537,11 +641,16 @@ export function AssistantWorkspace({
     let replyText = ""
     let shown = false
     let latestMessages = withUser
-    const applyReply = (finalContent: string) => {
+    const applyReply = (
+      finalContent: string,
+      tools?: Array<{ tool: string; detail: string; ok: boolean }>
+    ) => {
       const exists = latestMessages.some((m) => m.id === replyId)
       const next = exists
         ? latestMessages.map((m) =>
-            m.id === replyId ? { ...m, content: finalContent } : m
+            m.id === replyId
+              ? { ...m, content: finalContent, tools: tools ?? m.tools }
+              : m
           )
         : [
             ...latestMessages,
@@ -550,6 +659,7 @@ export function AssistantWorkspace({
               role: "harvey" as const,
               content: finalContent,
               time: nowTime(),
+              ...(tools ? { tools } : {}),
             },
           ]
       latestMessages = next
@@ -582,6 +692,12 @@ export function AssistantWorkspace({
         replyText =
           "Hmm, I don't have an answer for that yet — try asking differently?"
       applyReply(replyText)
+      // Tool activity (Module 22): the agent stream carries final text only;
+      // ask the proxy which tools this turn used and attach them to the reply.
+      const tools = await fetchHarveyTools(content)
+      if (tools.length > 0 && !controller.signal.aborted) {
+        applyReply(replyText, tools)
+      }
       setThinking(false)
       setHarveyState("success")
       window.setTimeout(() => setHarveyState("idle"), 1400)
@@ -672,6 +788,9 @@ export function AssistantWorkspace({
                   />
                 ))}
                 {thinking && <TypingIndicator />}
+                {thinking && liveTools.length > 0 && (
+                  <LiveToolActivity tools={liveTools} />
+                )}
               </>
             )}
             <div ref={bottomRef} />

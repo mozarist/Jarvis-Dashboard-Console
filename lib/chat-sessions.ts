@@ -65,12 +65,26 @@ export function loadSessions(): ChatSession[] {
 function isValidSessionMessage(x: unknown): x is Message {
   if (!x || typeof x !== "object") return false
   const m = x as Partial<Message>
-  return (
-    typeof m.id === "string" &&
-    typeof m.content === "string" &&
-    typeof m.time === "string" &&
-    (m.role === "user" || m.role === "harvey")
-  )
+  if (
+    typeof m.id !== "string" ||
+    typeof m.content !== "string" ||
+    typeof m.time !== "string" ||
+    (m.role !== "user" && m.role !== "harvey")
+  ) {
+    return false
+  }
+  // Tool chips are decoration — drop malformed entries, keep the message.
+  if (m.tools !== undefined) {
+    if (!Array.isArray(m.tools)) return false
+    m.tools = m.tools.filter(
+      (t) =>
+        t &&
+        typeof t === "object" &&
+        typeof (t as { tool?: unknown }).tool === "string" &&
+        typeof (t as { ok?: unknown }).ok === "boolean"
+    ) as Message["tools"]
+  }
+  return true
 }
 
 export function saveSessions(sessions: ChatSession[]) {

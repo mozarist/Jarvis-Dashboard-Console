@@ -8,6 +8,8 @@ export type Message = {
   content: string
   author?: string
   time: string
+  /** Tool activity for Harvey replies (Module 22) — persisted with session. */
+  tools?: Array<{ tool: string; detail: string; ok: boolean }>
 }
 
 /** NOTE: no seeded conversation. Sessions start empty and persist in

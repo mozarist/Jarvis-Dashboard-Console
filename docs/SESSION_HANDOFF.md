@@ -1,5 +1,12 @@
 # Session Handoff
 
+## Last session (Module 23 — live tool activity)
+- User approved Module 22, then asked for Claude-web-style real-time activity ("pas dia lagi nyari di internet, ketahuan lagi akses pencarian"). Found OpenJarvis broadcasts live bus events over WS `/v1/agents/events` (`tool_call_start/end`, `inference_*`) — verified live mid-turn. Built server relay: `lib/openjarvis-events.ts` (one shared WS, backoff reconnect) → `/api/events` SSE → `subscribeToolActivity` in `lib/harvey-api.ts` → ephemeral live chips under the typing indicator while `thinking` (spinner → check/warning). Module 22 trace chips remain the persisted record. Verified: SSE captured start+end for `code_interpreter` during a 53×9 turn.
+
+## Last session (Module 22 — tool-activity surfacing)
+- User approved Module 21 (committed `87d84d2`), then filled `HARVEY_TTS_API_KEY` + `HARVEY_TTS_VOICE_ID` themselves — verified live: `/api/tts` returns 200 `audio/mpeg` (valid MP3). STT key still empty.
+- User picked tool-activity surfacing for Module 22. Key finding from OpenJarvis source: agent SSE streams final text only (tool calls never enter it); traces (`GET /v1/traces`) record `tool_call` steps per turn. Built `/api/tools` proxy (match by query → `{tool, detail, ok}`), client fetch after each turn, chips under Harvey bubbles (Wrench + mono name + arg summary + Check/Warning), persisted in sessions. Verified E2E: calculator turn → `code_interpreter · print(29 * 31)` ✓.
+
 ## Last session (Module 21 — per-message read-aloud)
 - User approved Module 20 (committed `04feed9`), then picked the next module: a volume/speaker icon on Harvey messages to hear them spoken (ElevenLabs), placed below the per-message avatar. Implemented: `SpeakerHigh`/`CircleNotch`/`Pause` toggle under the avatar in `MessageBubble`, single-flight playback via existing `/api/tts` + `synthesizeSpeech`, markdown stripped before synthesis, stop-on-session-switch, honest "add key+voice" notice when unconfigured. No server changes.
 - Still pending user action: fill `HARVEY_TTS_API_KEY` + `HARVEY_TTS_VOICE_ID` in `.env.local` (currently empty; base URL/model set) and restart dev server. Same keys unlock Module 19 voice speech; STT key also still needed for voice input.
@@ -39,7 +46,7 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–21 implemented; 9 deferred. Module 21 status: done, **user approval pending**. Dashboard talks to OpenJarvis (loopback) via `.env.local`; read-aloud button works once TTS key+voice are filled; STT key still empty (voice input test pending).
+- Modules 0–8, 10–23 implemented; 9 deferred. Module 23 status: done, **user approval pending** (Module 22 approved). `HARVEY_TTS_*` filled + verified live; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key). Dashboard talks to OpenJarvis (loopback) via `.env.local`, including the live-events WS relay.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -47,7 +54,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 21 approval: commit via provided message. User fills `HARVEY_TTS_API_KEY` + `HARVEY_TTS_VOICE_ID` (+ STT key) in `.env.local`, restarts, tests read-aloud + voice turn. Keep `jarvis serve` running (restart: `VLLM_API_KEY=<zenmodule key> jarvis serve --host 127.0.0.1 --port 8000 --engine vllm --model deepseek-v4.1-flash`); check Settings → Connection shows Connected. Console polish candidates: identity cleanup, workspace-context injection, tool-activity surfacing.
+On Module 23 approval: commit via provided message; watch the live chip in the UI (ask Harvey to calculate/search something — spinner appears while the tool runs). Keep `jarvis serve` running (restart: `VLLM_API_KEY=<zenmodule key> jarvis serve --host 127.0.0.1 --port 8000 --engine vllm --model deepseek-v4.1-flash`); check Settings → Connection shows Connected. Next candidates: workspace-context injection (Tasks awareness), identity cleanup, voice live test once STT key is filled.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

@@ -12,6 +12,91 @@ export type ChatMessage = { role: "user" | "assistant"; content: string }
 
 export type ModelsResponse = { default: string; models: string[] }
 
+/** One tool the brain used during a turn (surfaced after the answer). */
+export type ToolActivity = { tool: string; detail: string; ok: boolean }
+
+/** Fetches tool activity for the turn that asked `query` (OpenJarvis traces,
+ *  via our proxy). Best-effort: empty array on any failure. */
+export async function fetchHarveyTools(query: string): Promise<ToolActivity[]> {
+  try {
+    const res = await fetch(`/api/tools?q=${encodeURIComponent(query)}`)
+    if (!res.ok) return []
+    const data = (await res.json()) as { tools?: ToolActivity[] }
+    return Array.isArray(data.tools) ? data.tools : []
+  } catch {
+    return []
+  }
+}
+
+/** Live tool activity while a turn runs (Module 23): fired from the
+ *  provider's real-time event stream via our `/api/events` SSE relay. */
+export type LiveToolEvent =
+  | { phase: "start"; tool: string; detail: string }
+  | { phase: "end"; tool: string; ok: boolean }
+
+/** Subscribes to live agent events; calls `onEvent` for tool_call frames.
+ *  Returns an unsubscribe function. Best-effort: silently no-ops when the
+ *  event stream is unavailable (e.g. direct cloud provider, no WS relay). */
+export function subscribeToolActivity(
+  onEvent: (event: LiveToolEvent) => void
+): () => void {
+  if (typeof EventSource === "undefined") return () => {}
+  let source: EventSource | null = null
+  try {
+    source = new EventSource("/api/events")
+  } catch {
+    return () => {}
+  }
+  source.onmessage = (evt) => {
+    try {
+      const data = JSON.parse(evt.data) as {
+        type?: string
+        data?: Record<string, unknown>
+      }
+      if (data.type === "tool_call_start") {
+        const tool = data.data?.tool
+        if (typeof tool === "string") {
+          onEvent({
+            phase: "start",
+            tool,
+            detail: summarizeToolArgs(data.data?.arguments),
+          })
+        }
+      } else if (data.type === "tool_call_end") {
+        const tool = data.data?.tool
+        if (typeof tool === "string") {
+          onEvent({ phase: "end", tool, ok: data.data?.success !== false })
+        }
+      }
+    } catch {
+      // heartbeat / malformed frames are ignored
+    }
+  }
+  source.onerror = () => {
+    // EventSource auto-reconnects; a dead stream just means no live chips.
+  }
+  return () => source?.close()
+}
+
+/** Short argument summary for a live chip (mirrors the traces proxy). */
+function summarizeToolArgs(args: unknown): string {
+  if (!args || typeof args !== "object") return ""
+  const record = args as Record<string, unknown>
+  for (const key of ["code", "command", "query", "path", "url", "pattern"]) {
+    const v = record[key]
+    if (typeof v === "string" && v.trim()) {
+      const clean = v.replace(/\s+/g, " ").trim()
+      return clean.length > 60 ? `${clean.slice(0, 60)}…` : clean
+    }
+  }
+  const first = Object.values(record).find((v) => typeof v === "string")
+  if (typeof first === "string") {
+    const clean = first.replace(/\s+/g, " ").trim()
+    return clean.length > 60 ? `${clean.slice(0, 60)}…` : clean
+  }
+  return ""
+}
+
 /** Fetches the selectable brain models (server allowlist via `/api/models`). */
 export async function fetchHarveyModels(): Promise<ModelsResponse | null> {
   try {
