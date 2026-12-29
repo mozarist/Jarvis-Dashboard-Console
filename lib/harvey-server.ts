@@ -55,9 +55,11 @@ export function getTtsConfig(): TtsConfig | null {
 
 export function getLlmConfig(): LlmConfig | null {
   const baseUrl = process.env.HARVEY_LLM_BASE_URL?.trim()
-  const apiKey = process.env.HARVEY_LLM_API_KEY?.trim()
+  const apiKey = process.env.HARVEY_LLM_API_KEY?.trim() ?? ""
   const defaultModel = process.env.HARVEY_LLM_MODEL?.trim()
-  if (!baseUrl || !apiKey || !defaultModel) return null
+  // Key optional: loopback OpenJarvis needs none; cloud providers still
+  // require it upstream and will 401 without one (surfaced as a 502).
+  if (!baseUrl || !defaultModel) return null
 
   const allowed = parseList(process.env.HARVEY_LLM_MODELS)
   return {

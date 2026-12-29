@@ -4,6 +4,7 @@ import * as React from "react"
 import { useTheme } from "next-themes"
 import { Moon, Sun } from "@phosphor-icons/react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -235,6 +236,74 @@ function NotificationsPanel() {
   )
 }
 
+/** Brain connection status (Settings tab). Polls our own proxy, which probes
+ *  the configured provider (OpenJarvis by default) server-side. */
+function ConnectionPanel() {
+  const [status, setStatus] = React.useState<{
+    ok: boolean
+    detail: string
+  } | null>(null)
+  const [checking, setChecking] = React.useState(false)
+
+  const check = React.useCallback(() => {
+    setChecking(true)
+    fetch("/api/health")
+      .then((res) => res.json() as Promise<{ ok: boolean; detail: string }>)
+      .then(setStatus)
+      .catch(() => setStatus({ ok: false, detail: "unreachable" }))
+      .finally(() => setChecking(false))
+  }, [])
+
+  React.useEffect(() => {
+    let alive = true
+    fetch("/api/health")
+      .then((res) => res.json() as Promise<{ ok: boolean; detail: string }>)
+      .then((data) => {
+        if (alive) setStatus(data)
+      })
+      .catch(() => {
+        if (alive) setStatus({ ok: false, detail: "unreachable" })
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  return (
+    <div className="divide-y divide-border">
+      <SettingRow
+        label="Brain connection"
+        hint="H.A.R.V.E.Y console → OpenJarvis (loopback) → ZenModule models. Restart `jarvis serve` if this shows disconnected."
+      >
+        <div className="flex items-center gap-2">
+          <Badge variant={status?.ok ? "default" : "secondary"}>
+            <span
+              aria-hidden="true"
+              className={
+                "size-1.5 rounded-full " +
+                (status?.ok ? "bg-primary-foreground" : "bg-destructive")
+              }
+            />
+            {status === null
+              ? "Checking…"
+              : status.ok
+                ? "Connected"
+                : status.detail}
+          </Badge>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void check()}
+            disabled={checking}
+          >
+            {checking ? "Checking…" : "Re-check"}
+          </Button>
+        </div>
+      </SettingRow>
+    </div>
+  )
+}
+
 export function SettingsWorkspace() {
   return (
     <div className="flex flex-col gap-4">
@@ -262,6 +331,10 @@ export function SettingsWorkspace() {
                   </TabsTrigger>
                 )
               })}
+              <TabsTrigger value="connection">
+                <span className="hidden sm:inline">Connection</span>
+                <span className="sm:hidden">Link</span>
+              </TabsTrigger>
             </TabsList>
           </CardHeader>
           <CardContent>
@@ -288,6 +361,14 @@ export function SettingsWorkspace() {
                 {settingsSections[3].description}
               </p>
               <NotificationsPanel />
+            </TabsContent>
+            <TabsContent value="connection" className="mt-0">
+              <p className="pb-1 text-sm text-muted-foreground">
+                Live status of the brain behind Assistant and Voice. The
+                dashboard is a console — chat runs through your local OpenJarvis
+                server, which calls cloud models.
+              </p>
+              <ConnectionPanel />
             </TabsContent>
           </CardContent>
         </Tabs>

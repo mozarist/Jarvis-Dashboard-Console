@@ -22,9 +22,10 @@
 | 16 | Cloud chat MVP | Approved |
 | 17 | Chat sessions | Approved |
 | 18 | Model picker + persona | Approved |
-| 19 | Voice MVP (push-to-talk) | Done — pending user approval |
+| 19 | Voice MVP (push-to-talk) | Approved |
+| 20 | OpenJarvis console smoke test | Done — pending user approval |
 
-**Current module:** 19 (awaiting approval). **Approved modules:** 0–8, 10–18. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** fill STT/TTS keys in `.env.local`, test voice turn; then Module 20 (hands-free VAD) if wanted.
+**Current module:** 20 (awaiting approval). **Approved modules:** 0–8, 10–19. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** keep the OpenJarvis server running alongside the dashboard and try chat through the console; Module 19 STT/TTS keys still needed for a live voice test.
 
 ## Module 18 — files changed
 - Created: `lib/harvey-server.ts` (server-only LLM config + system prompt builder), `app/api/models/route.ts`.
@@ -74,6 +75,17 @@
 - Session continuity: voice turns persist into the current chat session (creates one on first turn); history seeds from that session on start, so text↔voice share context. Empty/tiny recordings (<1.5KB) just restart listening instead of burning an STT call.
 - Failure UX: no mic → error phase + plain-language notice; STT/TTS unconfigured or down → notice + text-only fallback (turn still completes). Both proxies return clean 503 JSON when keys are unset (verified) — keys are filled by the user in `.env.local` (never via chat).
 - Limitation (honest): utterance = one tap-to-tap recording; long monologues produce one big STT request. Hands-free VAD + barge-in are Module 20.
+
+## Module 20 — files changed
+- Created: `app/api/health/route.ts`, `docs/openjarvis/config.example.toml`.
+- Modified: `lib/harvey-server.ts` (API key optional for loopback), `app/api/chat/route.ts` (conditional Bearer), `components/workspace/settings-workspace.tsx` (Connection tab + status pill), `.env.local` (repointed to `http://127.0.0.1:8000/v1`, local only), `~/.openjarvis/config.toml` (local only: `[engine.vllm]` → ZenModule host, agent default orchestrator + Harvey system_prompt; backup at `config.toml.bak-module20`), `docs/*`.
+
+## Module 20 — decisions
+- Architecture (user-picked): dashboard = console, OpenJarvis = agent runtime, ZenModule = cloud model (no local Ollama in this path). Verified chain of custody: dashboard → `/api/chat` → OpenJarvis `serve` (agent `orchestrator`) → engine transport → ZenModule `deepseek-v4.1-flash`.
+- Smoke-test findings (this OpenJarvis build, 1.0.5.dev354): (a) server extra wasn't installed — added `fastapi`/`uvicorn`/`python-multipart` into its venv; (b) `EngineConfig` has **no `litellm`/`openai_compat` field**, so custom sections are silently ignored — the registered `vllm` engine is reused as the OpenAI-compatible transport (`normalize_openai_base_url` strips `/v1`); (c) engine key via env `<ENGINE>_API_KEY` (we pass `VLLM_API_KEY` at serve time — loopback serve needs no client key); (d) streaming works **through** the agent (not just non-streaming), format-compatible with our SSE parser (extra telemetry fields ignored safely); (e) orchestrator replies carry severe prompt overhead (~937 prompt tokens for one short turn: tool schemas + prompt registry) — acceptable for the console MVP, watch cost if turns get long.
+- Persona: OpenJarvis's `[agent] system_prompt` config did **not** win over its default prompt on this path; our client-sent system prompt (Module 18) does. Leftover cosmetic: models still introduce themselves as "OpenJarvis" first, then Harvey. Fix belongs in OpenJarvis's prompt registry config — noted, not blocking.
+- Dashboard changes were minimal by design: API key became optional (loopback), Bearer header conditional, plus `/api/health` (probes upstream `/models`) and a Settings → Connection tab with live status + Re-check. Persona/models picker/sessions/voice all flow through the same proxy unchanged.
+- Local-only changes (not committed): OpenJarvis config + `.env.local` repoint. Template packaging: `docs/openjarvis/config.example.toml` documents the wiring for other users; the committed `.env.example` defaults still point at ZenModule-direct (safe default without a local server).
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt), `components/assistant/markdown-text.tsx` (dependency-free chat markdown renderer).
@@ -253,4 +265,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 19 → Module 20 candidates: hands-free VAD auto-endpointing, barge-in, STT provider evaluation (faster-whisper on second laptop vs Deepgram streaming), then the deferred polish backlog (Needs-attention ↔ Tasks sync). Login (Module 9) remains deferred.
+User approval of Module 20 → next: Module 21 (console polish: identity cleanup in OpenJarvis prompt config, workspace-context injection per turn for Tasks awareness, tool-activity surfacing from orchestrator stream) and/or Module 19's live voice test once STT/TTS keys are filled. Login (Module 9) remains deferred.

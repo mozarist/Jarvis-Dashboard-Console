@@ -1,5 +1,9 @@
 # Session Handoff
 
+## Last session (Module 20 — OpenJarvis console smoke test)
+- User approved Module 19, then redirected architecture: dashboard as console for OpenJarvis, model still ZenModule cloud (no local Ollama). Smoke-tested + wired: installed OpenJarvis server extra, found `litellm`/`openai_compat` config sections are silently ignored in this build (reused `vllm` engine as transport to ZenModule host, `VLLM_API_KEY` env at serve), streaming verified through the `orchestrator` agent, persona from client wins ("Aku OpenJarvis — … biasa dipanggil H.A.R.V.E.Y"), repointed dashboard env to loopback `:8000`, made API key optional, added `/api/health` + Settings → Connection tab. Console E2E verified (health connected, models, persona).
+- Server is running in background for the session (pidfile `/tmp/opencode/jarvis.pid`); restart command in docs. Config backup at `~/.openjarvis/config.toml.bak-module20`.
+
 ## Last session (Module 19 — voice MVP, push-to-talk)
 - User approved Module 18, picked push-to-talk + user fills own keys. Built: `/api/stt` (Groq default, faster-whisper-swappable via env) + `/api/tts` (ElevenLabs) proxies, client helpers (transcribe/synthesize/sentence splitter), voice stage rewritten to a real mic pipeline (MediaRecorder → STT → chat stream → TTS queue → playback) with live amplitudes (~10fps), real mutes, session persistence shared with text chat. Mock script/timers deleted. Keys still empty in `.env.local` — proxies return clean 503s until the user fills them.
 - Validation: tsc ✓, eslint ✓, build ✓, runtime routes 200, keyless proxy calls return 503 JSON (no crash).
@@ -31,7 +35,7 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–19 implemented; 9 deferred. Module 19 status: done, **user approval pending** (blocked on user filling STT/TTS keys for a real test).
+- Modules 0–8, 10–20 implemented; 9 deferred. Module 20 status: done, **user approval pending**. Dashboard now talks to OpenJarvis (loopback) by default via `.env.local`; STT/TTS keys still empty (voice live test pending).
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -39,7 +43,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-User fills `HARVEY_STT_API_KEY`, `HARVEY_TTS_API_KEY`, `HARVEY_TTS_VOICE_ID` in `.env.local`, restarts server, tests one voice turn at `/assistant/voice`. On Module 19 approval → Module 20 candidates (hands-free VAD, barge-in, faster-whisper swap eval). Note: voice stage gets mic permission prompt on Start — expected browser behavior, not a bug.
+On Module 20 approval: keep `jarvis serve` running (restart: `VLLM_API_KEY=<zenmodule key> jarvis serve --host 127.0.0.1 --port 8000 --engine vllm --model deepseek-v4.1-flash`), then Module 21 candidates (identity cleanup, workspace-context injection, tool-activity surfacing) and the pending voice live test once STT/TTS keys are filled. Check Settings → Connection shows Connected.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

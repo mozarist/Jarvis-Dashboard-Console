@@ -1,0 +1,11 @@
+# H.A.R.V.E.Y console -> OpenJarvis -> ZenModule (cloud) wiring.
+# Copy the relevant sections into ~/.openjarvis/config.toml.
+# This build's EngineConfig has no litellm/openai_compat field, so the
+# registered `vllm` engine is reused as a generic OpenAI-compatible transport.
+
+[engine.vllm]
+host = "https://zenmodule-gw.vercel.app"
+
+[agent]
+default_agent = "orchestrator"
+system_prompt = "You are H.A.R.V.E.Y ..."
