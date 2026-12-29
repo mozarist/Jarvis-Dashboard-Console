@@ -32,10 +32,10 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   collaborators,
   initialMessages,
-  mockHarveyReply,
   sessionContext,
   type Message,
 } from "@/lib/mock/assistant"
+import { streamHarveyChat, type ChatMessage } from "@/lib/harvey-api"
 import { readJson, writeJson } from "@/lib/local-store"
 import { cn } from "@/lib/utils"
 
@@ -141,9 +141,8 @@ export function AssistantWorkspace({
       return !prev
     })
   }
-  const turnRef = React.useRef(0)
   const bottomRef = React.useRef<HTMLDivElement>(null)
-  const timerRef = React.useRef<number | null>(null)
+  const abortRef = React.useRef<AbortController | null>(null)
   const composerRef = React.useRef<HTMLTextAreaElement>(null)
 
   // ChatGPT-style: typing anywhere on this page redirects into the composer.
@@ -188,7 +187,7 @@ export function AssistantWorkspace({
 
   React.useEffect(
     () => () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      abortRef.current?.abort()
     },
     []
   )
@@ -197,7 +196,7 @@ export function AssistantWorkspace({
     setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
   }
 
-  function send(text?: string) {
+  async function send(text?: string) {
     const content = (text ?? draft).trim()
     if (!content || thinking) return
 
@@ -207,24 +206,76 @@ export function AssistantWorkspace({
       content,
       time: nowTime(),
     }
+    const history: ChatMessage[] = [
+      ...messages
+        .filter((m) => m.role === "user" || m.role === "harvey")
+        .map((m) => ({
+          role:
+            m.role === "harvey" ? ("assistant" as const) : ("user" as const),
+          content: m.content,
+        })),
+      { role: "user", content },
+    ]
+
     setMessages((prev) => [...prev, userMessage])
     setDraft("")
     setThinking(true)
     setHarveyState("thinking")
 
-    const turn = turnRef.current++
-    timerRef.current = window.setTimeout(() => {
-      const reply: Message = {
-        id: `m${++idCounter}`,
-        role: "harvey",
-        content: mockHarveyReply(turn, content),
-        time: nowTime(),
-      }
-      setMessages((prev) => [...prev, reply])
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    const replyId = `m${++idCounter}`
+    let replyText = ""
+    let shown = false
+    const pushReply = (patch: Partial<Message>) => {
+      setMessages((prev) =>
+        prev.some((m) => m.id === replyId)
+          ? prev.map((m) => (m.id === replyId ? { ...m, ...patch } : m))
+          : [
+              ...prev,
+              {
+                id: replyId,
+                role: "harvey" as const,
+                content: patch.content ?? "",
+                time: nowTime(),
+              },
+            ]
+      )
+    }
+
+    try {
+      await streamHarveyChat(history, {
+        signal: controller.signal,
+        onToken: (delta) => {
+          replyText += delta
+          if (!shown) {
+            shown = true
+            setThinking(false)
+            setHarveyState("speaking")
+          }
+          pushReply({ content: replyText })
+        },
+      })
+      if (!replyText.trim())
+        replyText =
+          "Hmm, I don't have an answer for that yet — try asking differently?"
+      pushReply({ content: replyText })
       setThinking(false)
       setHarveyState("success")
       window.setTimeout(() => setHarveyState("idle"), 1400)
-    }, 900)
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") return
+      console.error("[assistant] chat stream failed", err)
+      setThinking(false)
+      setHarveyState("error")
+      pushReply({
+        content:
+          "I can't reach my brain right now — the model service might be down. Check that the workspace is configured and try again in a moment.",
+      })
+      window.setTimeout(() => setHarveyState("idle"), 2400)
+    }
   }
 
   return (

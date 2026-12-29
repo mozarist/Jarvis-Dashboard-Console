@@ -18,9 +18,10 @@
 | 12 | Visual identity v2 | Approved |
 | 13 | Home greeting-first redesign | Approved |
 | 14 | Polish | Approved |
-| 15 | Rebrand to H.A.R.V.E.Y | Done — pending user approval |
+| 15 | Rebrand to H.A.R.V.E.Y | Approved |
+| 16 | Cloud chat MVP | Done — pending user approval |
 
-**Current module:** 15 (awaiting approval). **Approved modules:** 0–8, 10–14. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review rebrand (incl. sidebar tagline width); then Module 16 (cloud chat MVP).
+**Current module:** 16 (awaiting approval). **Approved modules:** 0–8, 10–15. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** try live chat; then Module 17 (voice MVP).
 
 ## Module 15 — files changed
 - Renamed (git mv): `components/jarvis/*` → `components/harvey/` (`harvey-entity.tsx`, `harvey-visualizer.tsx`, `harvey-types.ts`).
@@ -34,6 +35,17 @@
 - Kept intentionally: literal repo name `jarvis-dashboard` in engineering mock texts (8 hits, user decision — it's the folder name, not the product brand) and historical docs entries for Modules 0–14.
 - Template safety: `.env*` ignored; `!.env.example` exception added. Future keys live only in `.env.local` (never committed). GitHub repo itself (`Jarvis-Dashboard-Console`) rename/README is the user's call on GitHub, out of code scope.
 - Env naming for upcoming integration modules is born as `HARVEY_LLM_*` / `HARVEY_STT_*` / `HARVEY_TTS_*` (see `.env.example`).
+
+## Module 16 — files changed
+- Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt).
+- Modified: `components/assistant/assistant-workspace.tsx` (`send()` streams via proxy; abort on unmount/new send; error → error entity + bubble message), `lib/mock/assistant.ts` (`mockHarveyReply` deleted), `docs/*`. Local-only: `.env.local` filled with `HARVEY_LLM_*` (key sourced from `~/.config/opencode` zenroute config, never displayed/committed).
+
+## Module 16 — decisions
+- Brain: ZenModule gateway (`zenmodule-gw.vercel.app/v1`), model `deepseek-v4.1-flash` — user-picked. Provider swap (OpenRouter / local OpenJarvis `:8000`) is an env change only; proxy path/format-agnostic (OpenAI-compatible). Smoke-tested before UI work: `/models` 200 (9 models), non-stream 200, SSE stream 200. E2E through the proxy confirmed (`proxy online` streamed back).
+- Client ignores `reasoning_content` deltas (present in this provider's stream before answer text) — reasoning never leaks into bubbles. Trade-off: perceived TTFT includes reasoning time; acceptable for MVP, revisit if it feels laggy (options: smaller reasoning budget, different model).
+- History: full user/harvey turns sent each request (stateless proxy; server has no session store). Collaborator messages excluded from history. Empty answer → friendly fallback line (no more canned mock replies).
+- Failure UX: provider/network error → entity `error` (triangle) for 2.4s + bubble explaining the brain is unreachable. No mock fallback (per plan: honest error over fake reply).
+- Extras kept in env, unused until Module 17: `HARVEY_STT_*`, `HARVEY_TTS_*` already templated in `.env.example`/`.env.local`.
 
 ## Module 14 — files changed
 - Created: `app/not-found.tsx` (404, entity error state), `components/not-found-actions.tsx` (client buttons — Phosphor SSR split), `components/shortcut-help.tsx` (dialog + `?` listener mount).
@@ -202,4 +214,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 15 → Module 16 (cloud chat MVP: ZenModule `deepseek-v4.1-flash` via `/api/chat` proxy, streaming). Module 17 voice MVP (Groq STT → ElevenLabs TTS, faster-whisper later via env swap). Login (Module 9) remains deferred. Note: the older "OpenJarvis integration plan" above is superseded by the ZenModule-cloud plan; OpenJarvis remains possible purely via `HARVEY_LLM_BASE_URL` swap.
+User approval of Module 16 → Module 17 (voice MVP: mic + VAD endpointing → `/api/stt` Groq Whisper → LLM stream → ElevenLabs TTS per-sentence → live amplitudes; faster-whisper on second laptop later via env swap). Login (Module 9) remains deferred.

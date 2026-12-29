@@ -73,20 +73,4 @@ export const sessionContext = {
   ],
 }
 
-/** Deterministic mock Harvey reply — cycles by turn count, no LLM. */
-export function mockHarveyReply(turn: number, prompt: string): string {
-  const replies = [
-    `Got it — noted: "${truncate(prompt)}". I'll fold that into today's plan and keep the focus block at 18:00.`,
-    `On it. I've queued that against your Tasks and Engineering context. Anything else before the 14:00 sync?`,
-    `Done. Summary saved to Memory so we can recall it later. Want a 30-second brief before your meeting?`,
-    `Understood. I'll surface it in tomorrow's greeting if it still needs attention.`,
-  ]
-  return replies[Math.abs(turn) % replies.length]
-}
-
-function truncate(text: string, max = 48) {
-  const clean = text.trim().replace(/\s+/g, " ")
-  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
-}
-
 export type { HarveyState }

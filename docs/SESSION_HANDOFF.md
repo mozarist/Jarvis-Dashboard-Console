@@ -1,5 +1,9 @@
 # Session Handoff
 
+## Last session (Module 16 — cloud chat MVP)
+- User approved Module 15 (committed `7b8544a`). Smoke-tested ZenModule first (models/stream OK), then built: `/api/chat` proxy (server-only `HARVEY_LLM_*`), SSE client in `lib/harvey-api.ts`, Assistant streams live (thinking→speaking→success/error), `mockHarveyReply` deleted. Brain key copied from OpenCode config into `.env.local` (never displayed/committed). Provider sends `reasoning_content` deltas pre-answer — client ignores them.
+- Validation: tsc ✓, eslint ✓, build ✓, E2E proxy stream ✓ (`proxy online`), routes 200.
+
 ## Last session (Module 15 — rebrand to H.A.R.V.E.Y)
 - User approved Module 14 (committed `6ea4928`), then directed a full rebrand before cloud integration (template/open-source goal: personal data must never reach GitHub). Renamed everything: brand/tagline, titles, identifiers, `components/harvey/`, CSS tokens, palette event, storage keys with legacy-read fallback. Personal name moved to env: `.env.local` (gitignored) sets `HARVEY_USER_NAME` — greeting + sidebar show "Azzam Mozarist"/"AM" locally while committed code defaults to "Your Name". `.env.example` template created (HARVEY_*), gitignore exception so it can be committed while secrets stay local.
 - Validation: tsc ✓, eslint ✓, build ✓, runtime routes 200, `H.A.R.V.E.Y` present / `J.A.R.V.I.S` + `Azzam` 0 hits in HTML, title `Assistant · H.A.R.V.E.Y`. Remaining `jarvis` in code = repo-name mock texts (intentional) + legacy storage fallbacks.
@@ -15,7 +19,7 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–15 implemented; 9 deferred. Module 15 status: done, **user approval pending**.
+- Modules 0–8, 10–16 implemented; 9 deferred. Module 16 status: done, **user approval pending**.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -23,7 +27,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 15 approval: Module 16 cloud chat MVP (proxy `/api/chat` → ZenModule `deepseek-v4.1-flash`, SSE streaming replaces `mockHarveyReply`). Integration plan in IMPLEMENTATION_PROGRESS (supersedes the older OpenJarvis-loopback plan; OpenJarvis still possible via base-URL swap). Also pending visual check: sidebar Harvey tagline width.
+On Module 16 approval: Module 17 voice MVP (mic/VAD → Groq STT proxy → same chat stream → ElevenLabs TTS per sentence → live amplitudes into the existing `amplitudes` seam). Needs `HARVEY_STT_API_KEY` + `HARVEY_TTS_API_KEY`/`VOICE_ID` in `.env.local`. Voice plan details in IMPLEMENTATION_PROGRESS Module 16 decisions (faster-whisper later via `HARVEY_STT_BASE_URL`).
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.
