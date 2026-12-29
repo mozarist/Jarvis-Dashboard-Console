@@ -1,5 +1,9 @@
 # Session Handoff
 
+## Last session (Module 19 — voice MVP, push-to-talk)
+- User approved Module 18, picked push-to-talk + user fills own keys. Built: `/api/stt` (Groq default, faster-whisper-swappable via env) + `/api/tts` (ElevenLabs) proxies, client helpers (transcribe/synthesize/sentence splitter), voice stage rewritten to a real mic pipeline (MediaRecorder → STT → chat stream → TTS queue → playback) with live amplitudes (~10fps), real mutes, session persistence shared with text chat. Mock script/timers deleted. Keys still empty in `.env.local` — proxies return clean 503s until the user fills them.
+- Validation: tsc ✓, eslint ✓, build ✓, runtime routes 200, keyless proxy calls return 503 JSON (no crash).
+
 ## Last session (Module 18 — model picker + persona)
 - User approved Module 17 ("issues later"). Implemented 18: server-only `lib/harvey-server.ts` (LLM config + rich persona prompt with env user name), `/api/models` route, `/api/chat` allowlist-validated per-request model, header model picker persisted per-session. Verified persona live ("I'm H.A.R.V.E.Y … you're Azzam Mozarist"), disallowed model falls back to default. Revisions: OpenCode-style boxed composer (picker moved into toolbar) + sidebar New chat sentinel fix; markdown bubble renderer (dependency-free, safe); avatar faces at 28px+ with opt-out pointer tracking.
 - Validation: tsc ✓, eslint ✓, build ✓, runtime `/api/models` + persona E2E ✓.
@@ -27,7 +31,7 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–18 implemented; 9 deferred. Module 18 status: done, **user approval pending**.
+- Modules 0–8, 10–19 implemented; 9 deferred. Module 19 status: done, **user approval pending** (blocked on user filling STT/TTS keys for a real test).
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -35,7 +39,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 18 approval: Module 19 voice MVP (mic permission + VAD endpointing → `/api/stt` Groq Whisper proxy → same chat stream → ElevenLabs TTS per sentence → playback; live amplitudes from AnalyserNode into the `amplitudes` seam). Needs `HARVEY_STT_API_KEY` + `HARVEY_TTS_API_KEY`/`HARVEY_TTS_VOICE_ID` in `.env.local`.
+User fills `HARVEY_STT_API_KEY`, `HARVEY_TTS_API_KEY`, `HARVEY_TTS_VOICE_ID` in `.env.local`, restarts server, tests one voice turn at `/assistant/voice`. On Module 19 approval → Module 20 candidates (hands-free VAD, barge-in, faster-whisper swap eval). Note: voice stage gets mic permission prompt on Start — expected browser behavior, not a bug.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

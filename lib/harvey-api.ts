@@ -25,6 +25,57 @@ export async function fetchHarveyModels(): Promise<ModelsResponse | null> {
   }
 }
 
+/** Transcribes a recorded audio blob via our proxy. Throws on failure. */
+export async function transcribeAudio(
+  blob: Blob,
+  opts?: { language?: string }
+): Promise<string> {
+  const form = new FormData()
+  const ext = blob.type.includes("ogg")
+    ? "ogg"
+    : blob.type.includes("mp4") || blob.type.includes("m4a")
+      ? "m4a"
+      : "webm"
+  form.append("file", blob, `recording.${ext}`)
+  if (opts?.language) form.append("language", opts.language)
+
+  const res = await fetch("/api/stt", { method: "POST", body: form })
+  if (!res.ok) throw new Error(`Transcription failed (${res.status})`)
+  const data = (await res.json()) as { text?: string }
+  return (data.text ?? "").trim()
+}
+
+/** Synthesizes one utterance via our proxy; resolves to a playable object URL. */
+export async function synthesizeSpeech(text: string): Promise<string> {
+  const res = await fetch("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  })
+  if (!res.ok || !res.body) throw new Error(`Speech failed (${res.status})`)
+  const blob = await res.blob()
+  return URL.createObjectURL(blob)
+}
+
+/** Splits streamed text into speakable sentences (keeps the remainder for the
+ *  next chunk). Returns complete sentences + trailing partial. */
+export function takeSentences(buffer: string): {
+  sentences: string[]
+  rest: string
+} {
+  const sentences: string[] = []
+  const rest = buffer
+  const re = /[^.!?\n]+[.!?]+["')\]]*\s*|\n+/g
+  let m: RegExpExecArray | null
+  let consumed = 0
+  while ((m = re.exec(rest)) !== null) {
+    const s = m[0].trim()
+    if (s) sentences.push(s.replace(/\s+/g, " ").trim())
+    consumed = re.lastIndex
+  }
+  return { sentences, rest: rest.slice(consumed) }
+}
+
 /** Streams a chat completion; calls onToken per delta. `model` is honored by
  *  the proxy only when it is on the server allowlist. */
 export async function streamHarveyChat(

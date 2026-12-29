@@ -18,6 +18,41 @@ function parseList(raw: string | undefined): string[] {
     .filter(Boolean)
 }
 
+export type SttConfig = {
+  baseUrl: string
+  apiKey: string
+  model: string
+}
+
+/** Speech-to-text config (OpenAI-audio-compatible). Default: Groq Whisper.
+ *  Point `HARVEY_STT_BASE_URL` at a faster-whisper server later — no code
+ *  change needed, UI never knows the difference. */
+export function getSttConfig(): SttConfig | null {
+  const baseUrl = process.env.HARVEY_STT_BASE_URL?.trim()
+  const apiKey = process.env.HARVEY_STT_API_KEY?.trim()
+  const model = process.env.HARVEY_STT_MODEL?.trim()
+  if (!baseUrl || !apiKey || !model) return null
+  return { baseUrl: baseUrl.replace(/\/$/, ""), apiKey, model }
+}
+
+export type TtsConfig = {
+  /** ElevenLabs-style REST base (…/v1). Used as `${baseUrl}/text-to-speech/…`. */
+  baseUrl: string
+  apiKey: string
+  voiceId: string
+  modelId: string
+}
+
+/** Text-to-speech config (ElevenLabs). Key + voice stay server-only. */
+export function getTtsConfig(): TtsConfig | null {
+  const baseUrl = process.env.HARVEY_TTS_BASE_URL?.trim()
+  const apiKey = process.env.HARVEY_TTS_API_KEY?.trim()
+  const voiceId = process.env.HARVEY_TTS_VOICE_ID?.trim()
+  const modelId = process.env.HARVEY_TTS_MODEL_ID?.trim()
+  if (!baseUrl || !apiKey || !voiceId || !modelId) return null
+  return { baseUrl: baseUrl.replace(/\/$/, ""), apiKey, voiceId, modelId }
+}
+
 export function getLlmConfig(): LlmConfig | null {
   const baseUrl = process.env.HARVEY_LLM_BASE_URL?.trim()
   const apiKey = process.env.HARVEY_LLM_API_KEY?.trim()

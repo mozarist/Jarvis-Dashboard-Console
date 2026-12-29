@@ -21,9 +21,10 @@
 | 15 | Rebrand to H.A.R.V.E.Y | Approved |
 | 16 | Cloud chat MVP | Approved |
 | 17 | Chat sessions | Approved |
-| 18 | Model picker + persona | Done — pending user approval |
+| 18 | Model picker + persona | Approved |
+| 19 | Voice MVP (push-to-talk) | Done — pending user approval |
 
-**Current module:** 18 (awaiting approval). **Approved modules:** 0–8, 10–17. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** try mid-session model switch; then Module 19 (voice MVP).
+**Current module:** 19 (awaiting approval). **Approved modules:** 0–8, 10–18. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** fill STT/TTS keys in `.env.local`, test voice turn; then Module 20 (hands-free VAD) if wanted.
 
 ## Module 18 — files changed
 - Created: `lib/harvey-server.ts` (server-only LLM config + system prompt builder), `app/api/models/route.ts`.
@@ -61,6 +62,18 @@
 - Boot uses a lazy ref-guard initializer (same pattern as panel hydration) so SSR/first paint doesn't flash seeded content — seed deleted entirely, verified 0 hits in HTML.
 - **Revision (user, pre-approval)**: (1) Panel kept reopening on every visit — cause: stale legacy `jarvis:assistant-panel-open=true` read as fallback each boot. Now the new key defaults `false`, legacy is migrated once (write new key `false`, remove legacy). (2) Sidebar gets a primary **New chat** button (shadcn blocks "Quick Create" pattern: full-width primary, `+` badge, plain-text `Ctrl+Shift+O` hint — the `⌃⇧O` glyphs rendered as arrows, replaced) above nav groups. **Bug found in review**: it only cleared the current pointer, and boot falls back to the latest session when pointer is null — so it resumed instead of blanking. Fixed with a `__new__` sentinel (`markNewSession`/`consumeNewSessionMark`) distinct from "never chosen". (3) Shortcut **Ctrl/Cmd+Shift+O** starts a new chat in Assistant (ChatGPT's chord), listed in the `?` help dialog. (4) **Recent chats** group at the bottom of the sidebar (top 8, active highlighted, click → open + set current), refreshed via a `harvey:sessions-changed` window event dispatched on every session mutation; hidden when collapsed to icons.
 - **Composer restyle (user, OpenCode reference)**: single-row bar → boxed composer: textarea on top (2 rows), toolbar row below (attach + model picker left, mic + send right) — same pattern as the reference screenshot. Model picker moved from the card header into the composer toolbar (always visible, incl. mobile).
+
+## Module 19 — files changed
+- Created: `app/api/stt/route.ts`, `app/api/tts/route.ts`.
+- Modified: `lib/harvey-server.ts` (`getSttConfig`/`getTtsConfig`), `lib/harvey-api.ts` (`transcribeAudio`, `synthesizeSpeech`, `takeSentences`), `components/voice/voice-stage.tsx` (full rewrite: real mic pipeline, mock script/timers deleted), `lib/mock/voice.ts` (script + reveal timing deleted; phase types/hints kept), `docs/*`.
+
+## Module 19 — decisions
+- Scope (user-picked): **push-to-talk MVP** — Start opens mic → tap mic to record → tap again to send. No VAD/auto-endpointing yet (Module 20 candidate). Mute is real (track enabled + stops a live recording); speaker mute is a real gain node (0/1).
+- Pipeline: MediaRecorder (WebM/Opus preferred, MP4/OGG fallback) → `POST /api/stt` (Groq Whisper default; OpenAI-audio-compatible so faster-whisper on the second laptop swaps in via `HARVEY_STT_BASE_URL` only) → same `/api/chat` stream → sentence-split buffer → ElevenLabs TTS per sentence via `/api/tts` → serialized playback queue through one `<audio>` + AnalyserNode. Transcript lines render live (user line after STT, Harvey line grows with tokens).
+- Amplitudes: live from mic analyser while listening, playback analyser while speaking, sampled ~10fps into the existing `amplitudes` prop (no 60fps re-renders). Visualizer untouched otherwise.
+- Session continuity: voice turns persist into the current chat session (creates one on first turn); history seeds from that session on start, so text↔voice share context. Empty/tiny recordings (<1.5KB) just restart listening instead of burning an STT call.
+- Failure UX: no mic → error phase + plain-language notice; STT/TTS unconfigured or down → notice + text-only fallback (turn still completes). Both proxies return clean 503 JSON when keys are unset (verified) — keys are filled by the user in `.env.local` (never via chat).
+- Limitation (honest): utterance = one tap-to-tap recording; long monologues produce one big STT request. Hands-free VAD + barge-in are Module 20.
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt), `components/assistant/markdown-text.tsx` (dependency-free chat markdown renderer).
@@ -240,4 +253,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 18 → Module 19 (voice MVP: mic + VAD → `/api/stt` Groq Whisper → chat stream → ElevenLabs TTS per-sentence → live amplitudes; faster-whisper on second laptop later via env swap). Login (Module 9) remains deferred.
+User approval of Module 19 → Module 20 candidates: hands-free VAD auto-endpointing, barge-in, STT provider evaluation (faster-whisper on second laptop vs Deepgram streaming), then the deferred polish backlog (Needs-attention ↔ Tasks sync). Login (Module 9) remains deferred.
