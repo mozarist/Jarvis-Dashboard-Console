@@ -13,6 +13,7 @@ import {
 const shortcuts = [
   { keys: "Ctrl / ⌘ + K", action: "Open command palette" },
   { keys: "Ctrl / ⌘ + B", action: "Toggle sidebar" },
+  { keys: "Ctrl / ⌘ + Shift + O", action: "New chat (in Assistant)" },
   { keys: "?", action: "Show keyboard shortcuts" },
 ] as const
 

@@ -1,7 +1,7 @@
 # Session Handoff
 
 ## Last session (Module 17 — chat sessions)
-- User approved Module 16, then (planning) chose: localStorage sessions, ChatGPT semantics (Home `?q=` → new session + auto-send), model picker mid-session allowed, rich persona — split into 17 (sessions) then 18 (picker+persona). Implemented 17: `lib/chat-sessions.ts`, session boot/resume/New chat/delete/list, empty state, seed mock deleted. Two build snags fixed (React 19 `useRef` arg; persist moved out of effect per lint rule).
+- User approved Module 16, then (planning) chose: localStorage sessions, ChatGPT semantics (Home `?q=` → new session + auto-send), model picker mid-session allowed, rich persona — split into 17 (sessions) then 18 (picker+persona). Implemented 17: `lib/chat-sessions.ts`, session boot/resume/New chat/delete/list, empty state, seed mock deleted. Two build snags fixed (React 19 `useRef` arg; persist moved out of effect per lint rule). Pre-approval revision (user): panel-default fix (stale legacy key migrated to closed), sidebar primary New chat button (Quick Create pattern), Ctrl/Cmd+Shift+O shortcut (+ help listing), Recent chats group in sidebar via sessions-changed event.
 - Validation: tsc ✓, eslint ✓, build ✓, runtime `/`, `/assistant`, `/assistant?q=` 200; mock seed 0 hits; empty-state copy present.
 
 ## Last session (Module 16 — cloud chat MVP)

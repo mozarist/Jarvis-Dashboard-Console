@@ -88,3 +88,11 @@ export function loadCurrentId(): string | null {
 export function saveCurrentId(id: string | null) {
   writeJson(CURRENT_SESSION_KEY, id)
 }
+
+/** Custom event dispatched when chats change, so other client surfaces
+ *  (sidebar recents) re-read storage without a page reload. */
+export const SESSIONS_CHANGED_EVENT = "harvey:sessions-changed"
+
+export function notifySessionsChanged() {
+  window.dispatchEvent(new CustomEvent(SESSIONS_CHANGED_EVENT))
+}

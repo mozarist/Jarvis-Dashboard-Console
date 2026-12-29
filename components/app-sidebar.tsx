@@ -1,10 +1,12 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Square } from "@phosphor-icons/react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
 import {
   Sidebar,
   SidebarContent,
@@ -18,6 +20,13 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
+import {
+  loadCurrentId,
+  loadSessions,
+  saveCurrentId,
+  SESSIONS_CHANGED_EVENT,
+  type ChatSession,
+} from "@/lib/chat-sessions"
 import { navGroups } from "@/lib/navigation"
 import type { UserProfile } from "@/lib/user-profile"
 
@@ -26,10 +35,32 @@ function isActive(pathname: string, url: string) {
   return pathname === url || pathname.startsWith(`${url}/`)
 }
 
+const RECENT_LIMIT = 8
+
 /** Profile arrives as a prop from the server layout — env vars without the
  *  NEXT_PUBLIC_ prefix never reach client components. */
 export function AppSidebar({ userProfile }: { userProfile: UserProfile }) {
   const pathname = usePathname()
+  const router = useRouter()
+  const [recents, setRecents] = React.useState<ChatSession[]>([])
+  const [currentId, setCurrentId] = React.useState<string | null>(null)
+
+  // Recents hydrate after mount (localStorage is client-only) and refresh on
+  // the sessions-changed event the workspace dispatches after any mutation.
+  React.useEffect(() => {
+    function refresh() {
+      setRecents(loadSessions().slice(0, RECENT_LIMIT))
+      setCurrentId(loadCurrentId())
+    }
+    refresh()
+    window.addEventListener(SESSIONS_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(SESSIONS_CHANGED_EVENT, refresh)
+  }, [])
+
+  function openRecent(id: string) {
+    saveCurrentId(id)
+    router.push("/assistant")
+  }
 
   return (
     <Sidebar collapsible="icon">
@@ -59,6 +90,29 @@ export function AppSidebar({ userProfile }: { userProfile: UserProfile }) {
       </SidebarHeader>
 
       <SidebarContent>
+        {/* New chat — primary action, shadcn blocks "Quick Create" pattern */}
+        <SidebarGroup className="pb-0">
+          <SidebarGroupContent>
+            <Button
+              className="w-full justify-start gap-2"
+              render={<Link href="/assistant" />}
+              onClick={() => {
+                saveCurrentId(null)
+                window.dispatchEvent(new CustomEvent(SESSIONS_CHANGED_EVENT))
+              }}
+              aria-keyshortcuts="Control+Shift+O Meta+Shift+O"
+            >
+              <span className="flex size-5 items-center justify-center rounded-full bg-primary-foreground/20 text-base leading-none">
+                +
+              </span>
+              New chat
+              <span className="ml-auto hidden text-[10px] font-normal opacity-60 xl:inline">
+                ⌃⇧O
+              </span>
+            </Button>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
         {navGroups.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel className="font-heading">
@@ -82,6 +136,34 @@ export function AppSidebar({ userProfile }: { userProfile: UserProfile }) {
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
+        {/* Recent chats — mirrors the workspace Chats list (top 8). Hidden
+            entirely when collapsed to icons (group label/buttons condense). */}
+        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+          <SidebarGroupLabel className="font-heading">
+            Recent chats
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            {recents.length === 0 ? (
+              <p className="px-2 py-1 text-xs text-sidebar-foreground/60">
+                No chats yet
+              </p>
+            ) : (
+              <SidebarMenu>
+                {recents.map((s) => (
+                  <SidebarMenuItem key={s.id}>
+                    <SidebarMenuButton
+                      onClick={() => openRecent(s.id)}
+                      isActive={currentId === s.id}
+                      tooltip={s.title}
+                    >
+                      <span className="truncate">{s.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            )}
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">

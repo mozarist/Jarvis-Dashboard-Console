@@ -38,14 +38,15 @@
 - Env naming for upcoming integration modules is born as `HARVEY_LLM_*` / `HARVEY_STT_*` / `HARVEY_TTS_*` (see `.env.example`).
 
 ## Module 17 — files changed
-- Created: `lib/chat-sessions.ts` (session model, load/save with validation, title derivation).
-- Modified: `components/assistant/assistant-workspace.tsx` (session boot semantics, persist-on-mutation, auto-send `?q=`, Chats list + New chat + delete, empty state, real session metadata), `lib/mock/assistant.ts` (seed `initialMessages` deleted), `docs/*`.
+- Created: `lib/chat-sessions.ts` (session model, load/save with validation, title derivation, sessions-changed event).
+- Modified: `components/assistant/assistant-workspace.tsx` (session boot semantics, persist-on-mutation, auto-send `?q=`, Chats list + New chat + delete, empty state, real session metadata, Ctrl/Cmd+Shift+O new-chat chord, panel default fix), `components/app-sidebar.tsx` (primary "New chat" button + Recent chats group), `components/shortcut-help.tsx` (new-chat shortcut listed), `lib/mock/assistant.ts` (seed `initialMessages` deleted), `docs/*`.
 
 ## Module 17 — decisions
 - Storage: localStorage `harvey:chat-sessions` (array) + `harvey:chat-current` (pointer), validated on read (corrupt entries dropped; only user/harvey messages kept — collaborator demo content never persists). Empty sessions are never saved.
 - Semantics (ChatGPT-style, user-picked revision): `?q=` from Home/palette/needs-attention always creates a NEW session and **auto-sends** the prompt (was prefill-only). Plain `/assistant` (sidebar) resumes the last session or starts blank. Panel: "Chats" list (title from first user message, date + count, active highlighted, hover-delete) + **New chat** button; header badge shows the current session title; session-context card shows real title/started time.
 - Persistence is called from mutation points (not an effect — `react-hooks/set-state-in-effect` lint). `current.messages` is the single source of truth; `messages` state mirrors it for rendering. Title auto-derives from the first user message (40 chars), no LLM titling.
 - Boot uses a lazy ref-guard initializer (same pattern as panel hydration) so SSR/first paint doesn't flash seeded content — seed deleted entirely, verified 0 hits in HTML.
+- **Revision (user, pre-approval)**: (1) Panel kept reopening on every visit — cause: stale legacy `jarvis:assistant-panel-open=true` read as fallback each boot. Now the new key defaults `false`, legacy is migrated once (write new key `false`, remove legacy). (2) Sidebar gets a primary **New chat** button (shadcn blocks "Quick Create" pattern: full-width primary, `+` badge, `⌃⇧O` hint) above nav groups; it clears the current pointer so `/assistant` boots blank. (3) Shortcut **Ctrl/Cmd+Shift+O** starts a new chat in Assistant (ChatGPT's chord), listed in the `?` help dialog. (4) **Recent chats** group at the bottom of the sidebar (top 8, active highlighted, click → open + set current), refreshed via a `harvey:sessions-changed` window event dispatched on every session mutation; hidden when collapsed to icons.
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt).

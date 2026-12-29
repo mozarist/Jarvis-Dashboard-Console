@@ -40,6 +40,7 @@ import {
   blankSession,
   loadCurrentId,
   loadSessions,
+  notifySessionsChanged,
   saveCurrentId,
   saveSessions,
   titleFromMessages,
@@ -164,10 +165,21 @@ export function AssistantWorkspace({
   const [harveyState, setHarveyState] = React.useState<HarveyState>("idle")
   const [thinking, setThinking] = React.useState(false)
   const [panelOpen, setPanelOpen] = React.useState<boolean>(() => {
-    const saved =
-      readJson<boolean | null>(PANEL_STORAGE_KEY, null) ??
-      readJson<boolean | null>(LEGACY_PANEL_STORAGE_KEY, null)
-    return saved ?? false // collapsed by default; toggle in the header reopens it
+    // Collapsed by default (Module 11 decision). A saved value only wins on
+    // an explicit toggle; a stale legacy `true` from the pre-rebrand key must
+    // not reopen the panel on every visit — migrate it once, then drop it.
+    const saved = readJson<boolean | null>(PANEL_STORAGE_KEY, null)
+    if (saved !== null) return saved
+    const legacy = readJson<boolean | null>(LEGACY_PANEL_STORAGE_KEY, null)
+    if (legacy !== null) {
+      writeJson(PANEL_STORAGE_KEY, false)
+      try {
+        window.localStorage.removeItem(LEGACY_PANEL_STORAGE_KEY)
+      } catch {
+        // storage unavailable — panel simply stays closed
+      }
+    }
+    return false
   })
 
   function togglePanel() {
@@ -236,10 +248,28 @@ export function AssistantWorkspace({
       next.sort((a, b) => b.updatedAt - a.updatedAt)
       saveSessions(next)
       saveCurrentId(session.messages.length > 0 ? session.id : null)
+      notifySessionsChanged()
       return next
     },
     []
   )
+
+  // Ctrl/Cmd+Shift+O (ChatGPT's new-chat chord): fresh chat + composer focus.
+  React.useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "o"
+      ) {
+        e.preventDefault()
+        startNewChat()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+     
+  }, [])
 
   // Auto-send the Home prompt exactly once.
   const autoSentRef = React.useRef(false)
@@ -259,6 +289,7 @@ export function AssistantWorkspace({
     setThinking(false)
     setHarveyState("idle")
     saveCurrentId(null)
+    notifySessionsChanged()
     composerRef.current?.focus()
   }
 
@@ -271,6 +302,7 @@ export function AssistantWorkspace({
     setThinking(false)
     setHarveyState("idle")
     saveCurrentId(target.id)
+    notifySessionsChanged()
   }
 
   function deleteSession(id: string) {
@@ -279,6 +311,7 @@ export function AssistantWorkspace({
       saveSessions(next)
       return next
     })
+    notifySessionsChanged()
     if (id === current.id) {
       const fresh = blankSession()
       setCurrent(fresh)
