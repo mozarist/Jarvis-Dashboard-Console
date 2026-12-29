@@ -8,7 +8,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react"
 
-import type { JarvisState } from "@/components/jarvis/jarvis-types"
+import type { HarveyState } from "@/components/harvey/harvey-types"
 
 export type AttentionItem = {
   icon: Icon
@@ -61,7 +61,7 @@ export type Suggestion = {
   prompt: string
 }
 
-export const jarvisSuggestions: Suggestion[] = [
+export const harveySuggestions: Suggestion[] = [
   {
     icon: ListChecks,
     label: "Plan my day",
@@ -84,8 +84,8 @@ export const jarvisSuggestions: Suggestion[] = [
   },
 ]
 
-export const jarvisStatus: {
-  state: JarvisState
+export const harveyStatus: {
+  state: HarveyState
   headline: string
   subline: string
 } = {

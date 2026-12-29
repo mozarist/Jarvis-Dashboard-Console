@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { NotFoundActions } from "@/components/not-found-actions"
-import { JarvisEntity } from "@/components/jarvis/jarvis-entity"
+import { HarveyEntity } from "@/components/harvey/harvey-entity"
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 px-6 py-16 text-center">
-      <JarvisEntity state="error" size={128} />
+      <HarveyEntity state="error" size={128} />
 
       <div className="flex max-w-md flex-col items-center gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">

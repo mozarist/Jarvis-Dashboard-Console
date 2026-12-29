@@ -104,7 +104,7 @@ export function AppsWorkspace() {
           Connected Apps
         </h1>
         <p className="text-sm text-muted-foreground">
-          Connect the services J.A.R.V.I.S works with.
+          Connect the services H.A.R.V.E.Y works with.
         </p>
       </div>
 
@@ -118,7 +118,7 @@ export function AppsWorkspace() {
         <CardHeader>
           <CardTitle className="font-heading">How connections work</CardTitle>
           <CardDescription>
-            Connecting an app lets J.A.R.V.I.S read its data for briefs and
+            Connecting an app lets H.A.R.V.E.Y read its data for briefs and
             planning. You can disconnect anytime — nothing is shared beyond what
             each app needs.
           </CardDescription>

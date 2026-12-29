@@ -1,5 +1,5 @@
 import {
-  AskJarvis,
+  AskHarvey,
   HomeHero,
   NeedsAttentionCard,
   UpcomingScheduleCard,
@@ -24,11 +24,11 @@ export default function Page() {
       <section className="relative flex min-h-[84svh] items-center justify-center overflow-hidden px-4 pt-12 pb-24 sm:px-8">
         <div
           aria-hidden="true"
-          className="jarvis-hero-glow pointer-events-none absolute inset-0 animate-jarvis-hero bg-[radial-gradient(ellipse_55%_60%_at_50%_42%,rgb(45_212_191/0.14),rgb(45_212_191/0.05)_55%,transparent_78%)] bg-[length:150%_150%] dark:bg-[radial-gradient(ellipse_55%_60%_at_50%_42%,rgb(45_212_191/0.12),rgb(45_212_191/0.04)_55%,transparent_78%)]"
+          className="harvey-hero-glow pointer-events-none absolute inset-0 animate-harvey-hero bg-[radial-gradient(ellipse_55%_60%_at_50%_42%,rgb(45_212_191/0.14),rgb(45_212_191/0.05)_55%,transparent_78%)] bg-[length:150%_150%] dark:bg-[radial-gradient(ellipse_55%_60%_at_50%_42%,rgb(45_212_191/0.12),rgb(45_212_191/0.04)_55%,transparent_78%)]"
         />
         <div className="relative flex w-full max-w-3xl flex-col items-center gap-8">
-          <HomeHero greeting={`${greeting.text}, Azzam`} sub={greeting.sub} />
-          <AskJarvis />
+          <HomeHero greeting={`${greeting.text}`} sub={greeting.sub} />
+          <AskHarvey />
         </div>
       </section>
 

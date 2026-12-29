@@ -17,9 +17,23 @@
 | 11 | Assistant fixed-height + collapsible panel | Approved |
 | 12 | Visual identity v2 | Approved |
 | 13 | Home greeting-first redesign | Approved |
-| 14 | Polish | Done — pending user approval |
+| 14 | Polish | Approved |
+| 15 | Rebrand to H.A.R.V.E.Y | Done — pending user approval |
 
-**Current module:** 14 (awaiting approval). **Approved modules:** 0–8, 10–13. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review polish (404, titles, `?` help, topbar collapse fix); then Module 15 (attention↔tasks sync) or integration prep.
+**Current module:** 15 (awaiting approval). **Approved modules:** 0–8, 10–14. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** review rebrand (incl. sidebar tagline width); then Module 16 (cloud chat MVP).
+
+## Module 15 — files changed
+- Renamed (git mv): `components/jarvis/*` → `components/harvey/` (`harvey-entity.tsx`, `harvey-visualizer.tsx`, `harvey-types.ts`).
+- Modified (brand sweep): `app/layout.tsx` (titles), `app/not-found.tsx`, `app/(dashboard)/page.tsx`, `components/app-sidebar.tsx` (brand + tagline), `components/site-header.tsx` (breadcrumb via nav), `components/assistant/assistant-workspace.tsx`, `components/home/home-sections.tsx`, `components/voice/voice-stage.tsx`, `components/command-palette.tsx`, `components/not-found-actions.tsx`, `components/shortcut-help.tsx`, `components/workspace/{apps,engineering,memory,settings}-workspace.tsx`, `app/globals.css` (tokens/keyframes/classes), `lib/navigation.ts`, `lib/local-store.ts` (key migration), `lib/mock/{assistant,commands,home,voice,workspace}.ts`, `docs/*`.
+- Created: `.env.example` (HARVEY_* template); Modified: `.gitignore` (`!.env.example` exception so the template is committable while real env files stay ignored).
+
+## Module 15 — decisions
+- Brand: **H.A.R.V.E.Y** = *Helpful Ally Resolving Various Everyday Yikes* (user, playful + copyright-safe successor to J.A.R.V.I.S). Total rename: display copy, identifiers (`HarveyEntity/State`, `AskHarvey`, `mockHarveyReply`), CSS tokens/classes/keyframes (`--animate-harvey-*`), palette event (`harvey:open-palette`), storage keys (`harvey:*`).
+- Personal data scrubbed for the open-source template goal: greeting no longer hardcodes a name (was "Azzam"), sidebar profile is now "Your Name" / initials "YN" — users of the template set their own. Verified 0 "Azzam"/"J.A.R.V.I.S" in rendered HTML.
+- Storage migration: reads fall back `harvey:*` → legacy `jarvis:*` (local-store generic fallback + explicit legacy reads for recents/panel); writes always to the new keys. Existing tasks/settings/recents survive.
+- Kept intentionally: literal repo name `jarvis-dashboard` in engineering mock texts (8 hits, user decision — it's the folder name, not the product brand) and historical docs entries for Modules 0–14.
+- Template safety: `.env*` ignored; `!.env.example` exception added. Future keys live only in `.env.local` (never committed). GitHub repo itself (`Jarvis-Dashboard-Console`) rename/README is the user's call on GitHub, out of code scope.
+- Env naming for upcoming integration modules is born as `HARVEY_LLM_*` / `HARVEY_STT_*` / `HARVEY_TTS_*` (see `.env.example`).
 
 ## Module 14 — files changed
 - Created: `app/not-found.tsx` (404, entity error state), `components/not-found-actions.tsx` (client buttons — Phosphor SSR split), `components/shortcut-help.tsx` (dialog + `?` listener mount).
@@ -166,6 +180,18 @@
 - Mock data in `lib/mock/` (or `data/`), typed, separated from UI.
 - Routes under App Router `(dashboard)` group with shell layout; Home at `/`.
 
+## OpenJarvis integration plan (agreed, not started)
+
+Decisions (user): Next proxy route for the browser→server hop; OpenJarvis runs on the same machine (loopback-only, no API key); agent `simple` first (chat-only, no tools). Unblocks only after Module 14 approval.
+
+Why it's cheap: OpenJarvis ships an OpenAI-compatible API server (`jarvis serve`, FastAPI/uvicorn) — `POST /v1/chat/completions` (SSE streaming + non-streaming), `GET /v1/models`, `GET /health`; inference engines ollama/vllm/llamacpp/sglang; agent chosen server-side (`simple`/`orchestrator`/`react`), so the frontend never knows. No SDK needed — `fetch` + small SSE parser.
+
+Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assistant.ts:77`, called at `assistant-workspace.tsx:217`); visualizer `amplitudes` prop (`jarvis-visualizer.tsx:25`) already accepts real Web Audio values; persistence is localStorage-only (`lib/local-store.ts`); no auth (Module 9 deferred); no `.env` handling yet.
+
+- **Phase 1 — setup + smoke test** (no UI change): user runs `jarvis init` → pull a model → `jarvis serve --port 8000` (uv sync --extra server). Dashboard adds `lib/jarvis-api.ts` (health/models client) + proxy route `/api/chat` forwarding to `JARVIS_API_URL` (default `http://localhost:8000`, server-only env). Verify: health ping + model list through the proxy.
+- **Phase 2 — streaming chat**: replace `mockJarvisReply` with streaming `fetch` to the proxy; SSE delta tokens append into the Jarvis bubble live; entity states map thinking → speaking → success/error; server-down shows error state + message (drop mock reply or keep as offline fallback — TBD by user).
+- **Phase 3 — voice + later**: real mic via Web Audio → real `amplitudes`; STT (browser SpeechRecognition or local whisper) — heaviest, hence last. Tasks/Memory stay localStorage; backend sync is a separate later phase.
+
 ## Known issues / limitations
 - Header search/notifications are disabled placeholders (palette lands in Module 7).
 - Header is fixed + ChatGPT-style fade on scroll (user-requested fix, pre-Module 5); sidebar brand row pinned to `h-14` to share the header's bottom rule; composer metrics normalized.
@@ -176,4 +202,4 @@
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 14 → Module 15 (Needs attention ↔ Tasks live sync) or OpenJarvis integration prep discussion. Login (Module 9) remains deferred.
+User approval of Module 15 → Module 16 (cloud chat MVP: ZenModule `deepseek-v4.1-flash` via `/api/chat` proxy, streaming). Module 17 voice MVP (Groq STT → ElevenLabs TTS, faster-whisper later via env swap). Login (Module 9) remains deferred. Note: the older "OpenJarvis integration plan" above is superseded by the ZenModule-cloud plan; OpenJarvis remains possible purely via `HARVEY_LLM_BASE_URL` swap.

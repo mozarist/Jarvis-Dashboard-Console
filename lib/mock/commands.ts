@@ -19,7 +19,7 @@ export type CommandAction =
 
 export type CommandItem = {
   id: string
-  group: "Navigate" | "Actions" | "Ask J.A.R.V.I.S"
+  group: "Navigate" | "Actions" | "Ask H.A.R.V.E.Y"
   label: string
   keywords?: string
   icon: Icon
@@ -103,26 +103,27 @@ export const paletteCommands: CommandItem[] = [
 
   {
     id: "ask-plan",
-    group: "Ask J.A.R.V.I.S",
+    group: "Ask H.A.R.V.E.Y",
     label: "Plan my day",
     icon: ListChecks,
     action: { kind: "ask", prompt: "Plan my day around today's meetings" },
   },
   {
     id: "ask-review",
-    group: "Ask J.A.R.V.I.S",
+    group: "Ask H.A.R.V.E.Y",
     label: "Review my latest commit",
     icon: Code,
     action: { kind: "ask", prompt: "Review my latest commit for issues" },
   },
   {
     id: "ask-brief",
-    group: "Ask J.A.R.V.I.S",
+    group: "Ask H.A.R.V.E.Y",
     label: "30-second morning brief",
     icon: Brain,
     action: { kind: "ask", prompt: "Give me a 30-second morning brief" },
   },
 ]
 
-export const RECENT_COMMANDS_KEY = "jarvis:recent-commands"
+export const RECENT_COMMANDS_KEY = "harvey:recent-commands"
+export const LEGACY_RECENT_COMMANDS_KEY = "jarvis:recent-commands"
 export const MAX_RECENT_COMMANDS = 5

@@ -3,9 +3,9 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
-import type { JarvisState } from "./jarvis-types"
+import type { HarveyState } from "./harvey-types"
 
-const stateGradient: Record<JarvisState, string> = {
+const stateGradient: Record<HarveyState, string> = {
   idle: "from-teal-300 via-cyan-400 to-sky-500",
   listening: "from-cyan-300 via-teal-400 to-emerald-500",
   thinking: "from-violet-300 via-indigo-400 to-sky-500",
@@ -15,7 +15,7 @@ const stateGradient: Record<JarvisState, string> = {
   error: "from-rose-300 via-orange-400 to-amber-500",
 }
 
-const stateGlow: Record<JarvisState, string> = {
+const stateGlow: Record<HarveyState, string> = {
   idle: "bg-cyan-400/40",
   listening: "bg-teal-400/50",
   thinking: "bg-indigo-400/50",
@@ -27,7 +27,7 @@ const stateGlow: Record<JarvisState, string> = {
 
 /** 48-vertex clip-paths (Catmull-Rom smoothed + arc-length resampled) so edges
  *  render as smooth curves, not faceted polygons. Same vertex count/order
- *  across shapes so they interpolate. Keep in sync with @keyframes jarvis-morph
+ *  across shapes so they interpolate. Keep in sync with @keyframes harvey-morph
  *  in globals.css (blob / circle / wide at 0% / 33% / 66%). */
 const SHAPES = {
   blob: "polygon(90% 50%, 89.2% 55.1%, 87.5% 59.9%, 85.6% 64.7%, 84% 69.6%, 82% 74.4%, 78.9% 78.4%, 74.4% 80.8%, 69.4% 82.3%, 64.5% 83.8%, 59.8% 85.8%, 55% 87.8%, 50% 88.8%, 44.9% 88%, 40% 86.4%, 35.3% 84.5%, 30.3% 82.9%, 25.5% 81.3%, 21% 78.8%, 17.9% 74.8%, 16% 70%, 14.5% 65.1%, 12.6% 60.3%, 10.9% 55.4%, 10% 50.4%, 10.9% 45.3%, 12.9% 40.6%, 15% 35.9%, 16.6% 31%, 18.4% 26.2%, 21.3% 22%, 25.6% 19.2%, 30.3% 17.2%, 35.2% 15.5%, 40% 13.7%, 44.9% 12.2%, 50% 11.6%, 55.1% 12.5%, 59.9% 14.4%, 64.7% 16.3%, 69.6% 17.8%, 74.5% 19.3%, 79% 21.7%, 82.3% 25.7%, 84.6% 30.3%, 86.4% 35.1%, 88.1% 39.9%, 89.5% 44.9%)",
@@ -43,7 +43,7 @@ const SHAPES = {
 type ShapeName = keyof typeof SHAPES
 
 /** Base shape per state (thinking/wide answered by CSS transition below). */
-const stateShape: Record<JarvisState, ShapeName> = {
+const stateShape: Record<HarveyState, ShapeName> = {
   idle: "blob",
   listening: "circle",
   thinking: "wide",
@@ -54,18 +54,18 @@ const stateShape: Record<JarvisState, ShapeName> = {
 }
 
 /** Transform layer (separate element so it never fights shape animation). */
-const stateTransform: Record<JarvisState, string> = {
-  idle: "animate-jarvis-breathe",
-  listening: "animate-jarvis-listen",
+const stateTransform: Record<HarveyState, string> = {
+  idle: "animate-harvey-breathe",
+  listening: "animate-harvey-listen",
   thinking: "",
-  speaking: "animate-jarvis-speak",
-  working: "animate-jarvis-work",
-  success: "animate-jarvis-breathe",
+  speaking: "animate-harvey-speak",
+  working: "animate-harvey-work",
+  success: "animate-harvey-breathe",
   error: "",
 }
 
 /** Face stays upright except working (body spins, face counter-spins). */
-const stateFace: Record<JarvisState, { wrap: string; happy: boolean }> = {
+const stateFace: Record<HarveyState, { wrap: string; happy: boolean }> = {
   idle: { wrap: "", happy: false },
   listening: { wrap: "translate-x-[6%] scale-110", happy: false },
   thinking: {
@@ -78,25 +78,25 @@ const stateFace: Record<JarvisState, { wrap: string; happy: boolean }> = {
   error: { wrap: "translate-y-[10%] scale-y-[0.5]", happy: false },
 }
 
-export type JarvisEntityProps = {
-  state?: JarvisState
+export type HarveyEntityProps = {
+  state?: HarveyState
   size?: number
   className?: string
 }
 
 /**
- * J.A.R.V.I.S entity v3 — morphing geometry, layered so nothing pops.
+ * H.A.R.V.E.Y entity v3 — morphing geometry, layered so nothing pops.
  * - Shape layer: clip-path morphs between blob/circle/wide/squircle/triangle
  *   with CSS transitions (error arrives as a triangle, working as a spinning
  *   squircle, thinking widens, success rounds into a circle).
  * - Motion layer: breathe/listen/speak/work transforms only.
  * - Face layer: minimal pill eyes (blink/glance/squint/happy), hidden <48px.
  */
-export function JarvisEntity({
+export function HarveyEntity({
   state = "idle",
   size = 96,
   className,
-}: JarvisEntityProps) {
+}: HarveyEntityProps) {
   const showFace = size >= 48
   const face = stateFace[state]
   const blink = state === "idle" || state === "listening"
@@ -152,10 +152,10 @@ export function JarvisEntity({
   return (
     <div
       ref={rootRef}
-      className={cn("jarvis-entity relative shrink-0", className)}
+      className={cn("harvey-entity relative shrink-0", className)}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`J.A.R.V.I.S ${state}`}
+      aria-label={`H.A.R.V.E.Y ${state}`}
     >
       {/* Glow */}
       <div
@@ -163,8 +163,8 @@ export function JarvisEntity({
         className={cn(
           "absolute inset-0 rounded-[48%] blur-xl transition-colors duration-700",
           stateGlow[state],
-          state === "idle" && "animate-jarvis-glow",
-          state === "speaking" && "animate-jarvis-speak"
+          state === "idle" && "animate-harvey-glow",
+          state === "speaking" && "animate-harvey-speak"
         )}
       />
 
@@ -180,11 +180,11 @@ export function JarvisEntity({
           className={cn(
             "absolute inset-0 bg-linear-to-br bg-[length:180%_180%] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.45),0_10px_30px_-12px_rgb(0_0_0/0.35)] transition-[clip-path,background] duration-700 ease-out",
             stateGradient[state],
-            state === "idle" && "animate-jarvis-gradient-drift",
-            state === "idle" && "animate-jarvis-morph",
-            state === "working" && "animate-jarvis-spin-slow",
-            state === "listening" && "animate-jarvis-morph-fast",
-            state === "speaking" && "animate-jarvis-morph"
+            state === "idle" && "animate-harvey-gradient-drift",
+            state === "idle" && "animate-harvey-morph",
+            state === "working" && "animate-harvey-spin-slow",
+            state === "listening" && "animate-harvey-morph-fast",
+            state === "speaking" && "animate-harvey-morph"
           )}
           style={{ clipPath: SHAPES[stateShape[state]] }}
         />
@@ -207,7 +207,7 @@ export function JarvisEntity({
             !trackEyes && "transition-transform duration-700 ease-out",
             trackEyes && "will-change-transform",
             face.wrap,
-            state === "working" && "animate-jarvis-spin-rev"
+            state === "working" && "animate-harvey-spin-rev"
           )}
         >
           {[0, 1].map((i) => (
@@ -221,7 +221,7 @@ export function JarvisEntity({
                 <span
                   className={cn(
                     "block rounded-full bg-black/75",
-                    blink && "animate-jarvis-blink"
+                    blink && "animate-harvey-blink"
                   )}
                   style={{
                     height: size * (state === "thinking" ? 0.05 : 0.09),

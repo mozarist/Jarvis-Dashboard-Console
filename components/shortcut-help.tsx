@@ -29,7 +29,7 @@ export function ShortcutHelpDialog({
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
-            Quick ways to move around J.A.R.V.I.S without the mouse.
+            Quick ways to move around H.A.R.V.E.Y without the mouse.
           </DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-2">

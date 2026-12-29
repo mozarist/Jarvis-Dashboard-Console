@@ -78,7 +78,7 @@ export function EngineeringWorkspace() {
         <Card className={tactileCard}>
           <CardHeader>
             <CardTitle className="font-heading">Active projects</CardTitle>
-            <CardDescription>Repositories J.A.R.V.I.S tracks</CardDescription>
+            <CardDescription>Repositories H.A.R.V.E.Y tracks</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border">

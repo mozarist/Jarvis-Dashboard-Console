@@ -1,14 +1,17 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { JarvisEntity } from "./jarvis-entity"
+import { HarveyEntity } from "./harvey-entity"
 import {
   mockAmplitudes,
-  type JarvisState,
-  type JarvisVisualizerMode,
-} from "./jarvis-types"
+  type HarveyState,
+  type HarveyVisualizerMode,
+} from "./harvey-types"
 
-const stateGradientText: Record<Exclude<JarvisState, "success" | "error">, string> = {
+const stateGradientText: Record<
+  Exclude<HarveyState, "success" | "error">,
+  string
+> = {
   idle: "from-teal-300 via-cyan-400 to-sky-500",
   listening: "from-cyan-300 via-teal-400 to-emerald-500",
   thinking: "from-violet-300 via-indigo-400 to-sky-500",
@@ -16,9 +19,9 @@ const stateGradientText: Record<Exclude<JarvisState, "success" | "error">, strin
   working: "from-sky-300 via-cyan-400 to-indigo-500",
 }
 
-export type JarvisVisualizerProps = {
-  state?: JarvisState
-  mode?: JarvisVisualizerMode
+export type HarveyVisualizerProps = {
+  state?: HarveyState
+  mode?: HarveyVisualizerMode
   /** Bar count (layout only; amplitudes cycle through the mock pattern). */
   bars?: number
   /** Future Web Audio hook: real amplitudes override the deterministic mock. */
@@ -38,15 +41,15 @@ function barHeight(amplitudes: number[], index: number) {
  * - `voice-stage`: large expressive stage (Module 5 voice mode).
  * Deterministic mock amplitudes only — no microphone, no audio processing.
  */
-export function JarvisVisualizer({
+export function HarveyVisualizer({
   state = "idle",
   mode = "ambient",
   bars = mode === "voice-stage" ? 32 : 24,
   amplitudes,
   showEntity = true,
   className,
-}: JarvisVisualizerProps) {
-  const visualState: Exclude<JarvisState, "success" | "error"> =
+}: HarveyVisualizerProps) {
+  const visualState: Exclude<HarveyState, "success" | "error"> =
     state === "success" || state === "error" ? "idle" : state
   const pattern = amplitudes ?? mockAmplitudes[visualState]
   const isStage = mode === "voice-stage"
@@ -55,9 +58,9 @@ export function JarvisVisualizer({
   return (
     <div
       className={cn(
-        "jarvis-visualizer relative flex items-center justify-center overflow-hidden",
+        "harvey-visualizer relative flex items-center justify-center overflow-hidden",
         isStage ? "min-h-[320px] rounded-3xl" : "min-h-40 rounded-2xl",
-        className,
+        className
       )}
       aria-hidden="true"
     >
@@ -66,8 +69,8 @@ export function JarvisVisualizer({
         className={cn(
           "absolute inset-0 bg-linear-to-br opacity-70 dark:opacity-50",
           stateGradientText[visualState],
-          flowing && "animate-jarvis-flow bg-[length:200%_auto]",
-          isStage && "opacity-90 dark:opacity-70",
+          flowing && "animate-harvey-flow bg-[length:200%_auto]",
+          isStage && "opacity-90 dark:opacity-70"
         )}
       />
       <div className="absolute inset-0 bg-linear-to-t from-background/70 via-transparent to-background/30" />
@@ -77,7 +80,7 @@ export function JarvisVisualizer({
       <div
         className={cn(
           "absolute inset-x-6 flex items-center justify-center",
-          isStage ? "top-[62%] gap-1.5" : "top-[58%] gap-1",
+          isStage ? "top-[62%] gap-1.5" : "top-[58%] gap-1"
         )}
       >
         {Array.from({ length: bars }, (_, i) => (
@@ -86,12 +89,12 @@ export function JarvisVisualizer({
             className={cn(
               "origin-center rounded-full bg-current",
               visualState === "listening" || visualState === "speaking"
-                ? "animate-jarvis-wave"
+                ? "animate-harvey-wave"
                 : flowing
-                  ? "animate-jarvis-wave-slow"
+                  ? "animate-harvey-wave-slow"
                   : "",
               isStage ? "w-1.5" : "w-1",
-              visualState === "speaking" ? "text-amber-400" : "text-teal-500",
+              visualState === "speaking" ? "text-amber-400" : "text-teal-500"
             )}
             style={{
               height: `${barHeight(pattern, i)}%`,
@@ -106,7 +109,7 @@ export function JarvisVisualizer({
 
       {/* Entity (ambient: halo behind; voice-stage: central) */}
       {showEntity && (
-        <JarvisEntity
+        <HarveyEntity
           state={state}
           size={isStage ? 176 : 96}
           className="relative z-10"

@@ -36,7 +36,7 @@ export function AppSidebar() {
             <SidebarMenuButton
               size="lg"
               render={<Link href="/" />}
-              tooltip="J.A.R.V.I.S"
+              tooltip="H.A.R.V.E.Y"
               className="h-10 data-[active=true]:bg-transparent"
             >
               <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-[inset_0_1px_0_0_color-mix(in_oklch,var(--sidebar-primary-foreground)_18%,transparent)]">
@@ -44,10 +44,10 @@ export function AppSidebar() {
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold tracking-wide">
-                  J.A.R.V.I.S
+                  H.A.R.V.E.Y
                 </span>
                 <span className="truncate text-xs text-sidebar-foreground/60">
-                  Just A Rather Very Intelligent System
+                  Helpful Ally Resolving Various Everyday Yikes
                 </span>
               </div>
             </SidebarMenuButton>

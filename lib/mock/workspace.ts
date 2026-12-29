@@ -112,7 +112,7 @@ export const connectedApps: ConnectedApp[] = [
   {
     name: "Google Drive",
     service: "Files",
-    description: "Documents and notes J.A.R.V.I.S can reference in context.",
+    description: "Documents and notes H.A.R.V.E.Y can reference in context.",
     status: "connected",
     lastSync: "Synced 18m ago",
     icon: GoogleLogo,
@@ -360,7 +360,7 @@ export const settingsSections: SettingsSection[] = [
   {
     id: "personality",
     title: "Assistant personality",
-    description: "How J.A.R.V.I.S sounds in briefs and summaries.",
+    description: "How H.A.R.V.E.Y sounds in briefs and summaries.",
     icon: ChatCircleText,
   },
   {

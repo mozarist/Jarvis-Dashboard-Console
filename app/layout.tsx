@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
   title: {
-    default: "J.A.R.V.I.S",
-    template: "%s · J.A.R.V.I.S",
+    default: "H.A.R.V.E.Y",
+    template: "%s · H.A.R.V.E.Y",
   },
   description:
-    "Just A Rather Very Intelligent System — your personal AI workspace for assistant, voice, tasks, memory, and engineering.",
+    "Helpful Ally Resolving Various Everyday Yikes — your personal AI workspace for assistant, voice, tasks, memory, and engineering.",
 }
 
 export const viewport: Viewport = {

@@ -22,13 +22,14 @@ import {
 } from "@/components/ui/command"
 import { useSidebar } from "@/components/ui/sidebar"
 import {
+  LEGACY_RECENT_COMMANDS_KEY,
   MAX_RECENT_COMMANDS,
   RECENT_COMMANDS_KEY,
   paletteCommands,
   type CommandItem as PaletteItem,
 } from "@/lib/mock/commands"
 
-const groups = ["Navigate", "Actions", "Ask J.A.R.V.I.S"] as const
+const groups = ["Navigate", "Actions", "Ask H.A.R.V.E.Y"] as const
 
 export function CommandPalette() {
   const router = useRouter()
@@ -37,7 +38,9 @@ export function CommandPalette() {
   const [open, setOpen] = React.useState(false)
   const [recentIds, setRecentIds] = React.useState<string[]>(() => {
     try {
-      const raw = window.localStorage.getItem(RECENT_COMMANDS_KEY)
+      const raw =
+        window.localStorage.getItem(RECENT_COMMANDS_KEY) ??
+        window.localStorage.getItem(LEGACY_RECENT_COMMANDS_KEY)
       const parsed = raw ? (JSON.parse(raw) as unknown) : []
       return Array.isArray(parsed)
         ? parsed
@@ -99,7 +102,7 @@ export function CommandPalette() {
     <>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <Command label="Command palette">
-          <CommandInput placeholder="Search pages, actions, or ask J.A.R.V.I.S…" />
+          <CommandInput placeholder="Search pages, actions, or ask H.A.R.V.E.Y…" />
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>
 
@@ -205,14 +208,14 @@ export function CommandPalette() {
 function PaletteBridge({ onOpen }: { onOpen: () => void }) {
   React.useEffect(() => {
     const handler = () => onOpen()
-    window.addEventListener("jarvis:open-palette", handler)
-    return () => window.removeEventListener("jarvis:open-palette", handler)
+    window.addEventListener("harvey:open-palette", handler)
+    return () => window.removeEventListener("harvey:open-palette", handler)
   }, [onOpen])
   return null
 }
 
 export function openCommandPalette() {
-  window.dispatchEvent(new CustomEvent("jarvis:open-palette"))
+  window.dispatchEvent(new CustomEvent("harvey:open-palette"))
 }
 
 export const paletteHintIcon = CommandIcon

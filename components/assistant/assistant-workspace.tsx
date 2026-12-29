@@ -13,8 +13,8 @@ import {
   Robot,
 } from "@phosphor-icons/react"
 
-import { JarvisEntity } from "@/components/jarvis/jarvis-entity"
-import type { JarvisState } from "@/components/jarvis/jarvis-types"
+import { HarveyEntity } from "@/components/harvey/harvey-entity"
+import type { HarveyState } from "@/components/harvey/harvey-types"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -32,14 +32,15 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   collaborators,
   initialMessages,
-  mockJarvisReply,
+  mockHarveyReply,
   sessionContext,
   type Message,
 } from "@/lib/mock/assistant"
 import { readJson, writeJson } from "@/lib/local-store"
 import { cn } from "@/lib/utils"
 
-const PANEL_STORAGE_KEY = "jarvis:assistant-panel-open"
+const PANEL_STORAGE_KEY = "harvey:assistant-panel-open"
+const LEGACY_PANEL_STORAGE_KEY = "jarvis:assistant-panel-open"
 
 const tactileCard =
   "shadow-[0_1px_2px_0_rgb(0_0_0/0.04),inset_0_1px_0_0_rgb(255_255_255/0.5)] dark:shadow-[0_1px_2px_0_rgb(0_0_0/0.3),inset_0_1px_0_0_rgb(255_255_255/0.06)]"
@@ -67,11 +68,11 @@ function MessageBubble({ message }: { message: Message }) {
     )
   }
 
-  const isJarvis = message.role === "jarvis"
+  const isHarvey = message.role === "harvey"
   return (
     <div className="flex items-start gap-3">
-      {isJarvis ? (
-        <JarvisEntity state="idle" size={32} className="mt-0.5" />
+      {isHarvey ? (
+        <HarveyEntity state="idle" size={32} className="mt-0.5" />
       ) : (
         <Avatar className="mt-0.5 size-8 rounded-lg">
           <AvatarFallback className="rounded-lg bg-muted text-muted-foreground">
@@ -81,7 +82,7 @@ function MessageBubble({ message }: { message: Message }) {
       )}
       <div className="max-w-[80%] min-w-0 rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-2.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.5)] dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]">
         <p className="mb-1 flex items-center gap-2 text-xs font-medium">
-          {isJarvis ? "J.A.R.V.I.S" : (message.author ?? "Collaborator")}
+          {isHarvey ? "H.A.R.V.E.Y" : (message.author ?? "Collaborator")}
           <span className="font-normal text-muted-foreground">
             {message.time}
           </span>
@@ -96,9 +97,9 @@ function TypingIndicator() {
   return (
     <div
       className="flex items-center gap-3"
-      aria-label="J.A.R.V.I.S is thinking"
+      aria-label="H.A.R.V.E.Y is thinking"
     >
-      <JarvisEntity state="thinking" size={32} className="mt-0.5" />
+      <HarveyEntity state="thinking" size={32} className="mt-0.5" />
       <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-3">
         {[0, 1, 2].map((i) => (
           <span
@@ -125,10 +126,12 @@ export function AssistantWorkspace({
 }) {
   const [messages, setMessages] = React.useState<Message[]>(initialMessages)
   const [draft, setDraft] = React.useState(initialPrompt ?? "")
-  const [jarvisState, setJarvisState] = React.useState<JarvisState>("idle")
+  const [harveyState, setHarveyState] = React.useState<HarveyState>("idle")
   const [thinking, setThinking] = React.useState(false)
   const [panelOpen, setPanelOpen] = React.useState<boolean>(() => {
-    const saved = readJson<boolean | null>(PANEL_STORAGE_KEY, null)
+    const saved =
+      readJson<boolean | null>(PANEL_STORAGE_KEY, null) ??
+      readJson<boolean | null>(LEGACY_PANEL_STORAGE_KEY, null)
     return saved ?? false // collapsed by default; toggle in the header reopens it
   })
 
@@ -207,20 +210,20 @@ export function AssistantWorkspace({
     setMessages((prev) => [...prev, userMessage])
     setDraft("")
     setThinking(true)
-    setJarvisState("thinking")
+    setHarveyState("thinking")
 
     const turn = turnRef.current++
     timerRef.current = window.setTimeout(() => {
       const reply: Message = {
         id: `m${++idCounter}`,
-        role: "jarvis",
-        content: mockJarvisReply(turn, content),
+        role: "harvey",
+        content: mockHarveyReply(turn, content),
         time: nowTime(),
       }
       setMessages((prev) => [...prev, reply])
       setThinking(false)
-      setJarvisState("success")
-      window.setTimeout(() => setJarvisState("idle"), 1400)
+      setHarveyState("success")
+      window.setTimeout(() => setHarveyState("idle"), 1400)
     }, 900)
   }
 
@@ -239,14 +242,14 @@ export function AssistantWorkspace({
           <div className="flex items-center gap-3">
             {/* Compact: plain entity only. The full visualizer enforces min-h-40
                 in ambient mode — far too tall for a chat header row. */}
-            <JarvisEntity state={jarvisState} size={44} className="shrink-0" />
+            <HarveyEntity state={harveyState} size={44} className="shrink-0" />
             <div className="flex flex-col">
               <CardTitle className="font-sans text-base font-medium">
-                J.A.R.V.I.S
+                H.A.R.V.E.Y
               </CardTitle>
               <span className="text-xs text-muted-foreground">
                 Your Assistant ·{" "}
-                <span className="capitalize">{jarvisState}</span>
+                <span className="capitalize">{harveyState}</span>
               </span>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
@@ -337,10 +340,10 @@ export function AssistantWorkspace({
                   send()
                 }
               }}
-              placeholder="Message J.A.R.V.I.S…"
+              placeholder="Message H.A.R.V.E.Y…"
               rows={1}
               className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-1.5 py-2 text-sm leading-5 shadow-none focus-visible:ring-0 dark:bg-transparent"
-              aria-label="Message J.A.R.V.I.S"
+              aria-label="Message H.A.R.V.E.Y"
             />
             <Button
               variant="ghost"

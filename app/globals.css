@@ -133,30 +133,30 @@
   }
 }
 
-/* Jarvis visual identity — scoped tokens & keyframes (Module 2).
-   Custom hues live here intentionally and are used only by JarvisEntity/JarvisVisualizer. */
+/* Harvey visual identity — scoped tokens & keyframes (Module 2).
+   Custom hues live here intentionally and are used only by HarveyEntity/HarveyVisualizer. */
 @theme inline {
-  --animate-jarvis-breathe: jarvis-breathe 6s ease-in-out infinite;
-  --animate-jarvis-listen: jarvis-listen 1.6s ease-in-out infinite;
-  --animate-jarvis-think: jarvis-think 3.2s ease-in-out infinite;
-  --animate-jarvis-speak: jarvis-speak 1.1s ease-in-out infinite;
-  --animate-jarvis-work: jarvis-work 2.4s ease-in-out infinite;
-  --animate-jarvis-glow: jarvis-glow 5s ease-in-out infinite;
-  --animate-jarvis-flow: jarvis-flow 2.8s linear infinite;
-  --animate-jarvis-wave: jarvis-wave 1.4s ease-in-out infinite;
-  --animate-jarvis-wave-slow: jarvis-wave 2.8s ease-in-out infinite;
-  --animate-jarvis-morph: jarvis-morph 9s ease-in-out infinite;
-  --animate-jarvis-morph-fast: jarvis-morph 4.5s ease-in-out infinite;
-  --animate-jarvis-blink: jarvis-blink 4.2s ease-in-out infinite;
-  --animate-jarvis-gradient-drift: jarvis-gradient-drift 10s ease-in-out
+  --animate-harvey-breathe: harvey-breathe 6s ease-in-out infinite;
+  --animate-harvey-listen: harvey-listen 1.6s ease-in-out infinite;
+  --animate-harvey-think: harvey-think 3.2s ease-in-out infinite;
+  --animate-harvey-speak: harvey-speak 1.1s ease-in-out infinite;
+  --animate-harvey-work: harvey-work 2.4s ease-in-out infinite;
+  --animate-harvey-glow: harvey-glow 5s ease-in-out infinite;
+  --animate-harvey-flow: harvey-flow 2.8s linear infinite;
+  --animate-harvey-wave: harvey-wave 1.4s ease-in-out infinite;
+  --animate-harvey-wave-slow: harvey-wave 2.8s ease-in-out infinite;
+  --animate-harvey-morph: harvey-morph 9s ease-in-out infinite;
+  --animate-harvey-morph-fast: harvey-morph 4.5s ease-in-out infinite;
+  --animate-harvey-blink: harvey-blink 4.2s ease-in-out infinite;
+  --animate-harvey-gradient-drift: harvey-gradient-drift 10s ease-in-out
     infinite alternate;
-  --animate-jarvis-spin-slow: jarvis-spin-slow 7s linear infinite;
-  --animate-jarvis-spin-rev: jarvis-spin-slow 5s linear infinite reverse;
-  --animate-jarvis-hero: jarvis-hero-drift 16s ease-in-out infinite;
+  --animate-harvey-spin-slow: harvey-spin-slow 7s linear infinite;
+  --animate-harvey-spin-rev: harvey-spin-slow 5s linear infinite reverse;
+  --animate-harvey-hero: harvey-hero-drift 16s ease-in-out infinite;
 
   /* Shape morphs on clip-path vertices (48 points, Catmull-Rom smoothed,
      identical order) so edges render as smooth curves and shapes interpolate. */
-  @keyframes jarvis-morph {
+  @keyframes harvey-morph {
     0%,
     100% {
       clip-path: polygon(
@@ -315,7 +315,7 @@
       );
     }
   }
-  @keyframes jarvis-spin-slow {
+  @keyframes harvey-spin-slow {
     from {
       transform: rotate(0deg);
     }
@@ -323,7 +323,7 @@
       transform: rotate(360deg);
     }
   }
-  @keyframes jarvis-blink {
+  @keyframes harvey-blink {
     0%,
     91%,
     100% {
@@ -336,7 +336,7 @@
       transform: scaleY(1);
     }
   }
-  @keyframes jarvis-gradient-drift {
+  @keyframes harvey-gradient-drift {
     from {
       background-position: 0% 40%;
     }
@@ -345,7 +345,7 @@
     }
   }
 
-  @keyframes jarvis-breathe {
+  @keyframes harvey-breathe {
     0%,
     100% {
       transform: scale(1);
@@ -354,7 +354,7 @@
       transform: scale(1.03);
     }
   }
-  @keyframes jarvis-listen {
+  @keyframes harvey-listen {
     0%,
     100% {
       transform: scaleY(1);
@@ -363,7 +363,7 @@
       transform: scaleY(1.08);
     }
   }
-  @keyframes jarvis-think {
+  @keyframes harvey-think {
     0%,
     100% {
       border-radius: 38% 62% 55% 45% / 48% 42% 58% 52%;
@@ -374,7 +374,7 @@
       transform: rotate(2deg) scale(1.04);
     }
   }
-  @keyframes jarvis-speak {
+  @keyframes harvey-speak {
     0%,
     100% {
       transform: scale(1);
@@ -383,7 +383,7 @@
       transform: scale(1.06);
     }
   }
-  @keyframes jarvis-work {
+  @keyframes harvey-work {
     0%,
     100% {
       transform: translateX(0) scale(1);
@@ -392,7 +392,7 @@
       transform: translateX(2%) scale(1.02);
     }
   }
-  @keyframes jarvis-glow {
+  @keyframes harvey-glow {
     0%,
     100% {
       opacity: 0.55;
@@ -403,7 +403,7 @@
       transform: scale(1.12);
     }
   }
-  @keyframes jarvis-flow {
+  @keyframes harvey-flow {
     from {
       background-position: 0% 50%;
     }
@@ -411,7 +411,7 @@
       background-position: 200% 50%;
     }
   }
-  @keyframes jarvis-wave {
+  @keyframes harvey-wave {
     0%,
     100% {
       transform: scaleY(0.55);
@@ -422,7 +422,7 @@
   }
   /* Home hero backdrop: single-hue teal wash that drifts a few percent. Subtle
      by design — the entity carries the color. */
-  @keyframes jarvis-hero-drift {
+  @keyframes harvey-hero-drift {
     0%,
     100% {
       background-position: 50% 42%;
@@ -435,11 +435,11 @@
   }
 }
 
-/* Respect reduced motion for all Jarvis identity animation. */
+/* Respect reduced motion for all Harvey identity animation. */
 @media (prefers-reduced-motion: reduce) {
-  .jarvis-visualizer *,
-  .jarvis-entity *,
-  .jarvis-hero-glow {
+  .harvey-visualizer *,
+  .harvey-entity *,
+  .harvey-hero-glow {
     animation: none !important;
   }
 }

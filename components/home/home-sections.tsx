@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Clock, Microphone } from "@phosphor-icons/react"
 
-import { JarvisEntity } from "@/components/jarvis/jarvis-entity"
+import { HarveyEntity } from "@/components/harvey/harvey-entity"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -16,8 +16,8 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import {
-  jarvisStatus,
-  jarvisSuggestions,
+  harveyStatus,
+  harveySuggestions,
   needsAttention,
   upcomingSchedule,
   type AttentionItem,
@@ -37,7 +37,7 @@ export function HomeHero({ greeting, sub }: { greeting: string; sub: string }) {
       aria-label="Greeting"
       className="flex flex-col items-center gap-5 text-center"
     >
-      <JarvisEntity state={jarvisStatus.state} size={168} />
+      <HarveyEntity state={harveyStatus.state} size={168} />
       <div className="flex flex-col items-center gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance lg:text-5xl">
           {greeting}
@@ -49,7 +49,7 @@ export function HomeHero({ greeting, sub }: { greeting: string; sub: string }) {
 }
 
 /** Direct ask bar: typing here hands off to Assistant via `?q=` (Module 4 seam). */
-export function AskJarvis() {
+export function AskHarvey() {
   const router = useRouter()
   const [value, setValue] = React.useState("")
 
@@ -70,14 +70,14 @@ export function AskJarvis() {
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="Ask J.A.R.V.I.S anything…"
-          aria-label="Ask J.A.R.V.I.S"
+          placeholder="Ask H.A.R.V.E.Y anything…"
+          aria-label="Ask H.A.R.V.E.Y"
           className="flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
         />
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Talk to J.A.R.V.I.S"
+          aria-label="Talk to H.A.R.V.E.Y"
           className="text-muted-foreground hover:text-foreground"
           render={<Link href="/assistant/voice" />}
         >
@@ -89,7 +89,7 @@ export function AskJarvis() {
       </form>
 
       <div className="flex flex-wrap justify-center gap-2">
-        {jarvisSuggestions.map((s) => {
+        {harveySuggestions.map((s) => {
           const Icon = s.icon
           return (
             <Button

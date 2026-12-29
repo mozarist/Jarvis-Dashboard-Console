@@ -23,7 +23,7 @@ export type NavGroup = {
 
 export const navGroups: NavGroup[] = [
   {
-    label: "J.A.R.V.I.S",
+    label: "H.A.R.V.E.Y",
     items: [
       { title: "Home", url: "/", icon: House },
       { title: "Assistant", url: "/assistant", icon: ChatCircleText },
@@ -48,14 +48,14 @@ export const navGroups: NavGroup[] = [
 ]
 
 export const userProfile = {
-  name: "Azzam Mozarist",
+  name: "Your Name",
   role: "Workspace owner",
-  initials: "AM",
+  initials: "YN",
 }
 
 /** Breadcrumb trail for the topbar, derived from the nav structure (single
  *  source of truth). Longest match wins so `/assistant/voice` resolves to
- *  J.A.R.V.I.S → Assistant → Voice. Home is just "Home". */
+ *  H.A.R.V.E.Y → Assistant → Voice. Home is just "Home". */
 export function breadcrumbForPathname(pathname: string): string[] {
   if (pathname === "/") return ["Home"]
   for (const group of navGroups) {

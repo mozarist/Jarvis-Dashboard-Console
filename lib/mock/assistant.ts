@@ -1,6 +1,6 @@
-import type { JarvisState } from "@/components/jarvis/jarvis-types"
+import type { HarveyState } from "@/components/harvey/harvey-types"
 
-export type MessageRole = "user" | "jarvis" | "collaborator"
+export type MessageRole = "user" | "harvey" | "collaborator"
 
 export type Message = {
   id: string
@@ -14,12 +14,12 @@ export const initialMessages: Message[] = [
   {
     id: "m1",
     role: "user",
-    content: "Morning, J.A.R.V.I.S. What needs my attention today?",
+    content: "Morning, H.A.R.V.E.Y. What needs my attention today?",
     time: "09:12",
   },
   {
     id: "m2",
-    role: "jarvis",
+    role: "harvey",
     content:
       "Two things: the design sync at 14:00 overlaps your focus block, and your roadmap review is still open. I drafted a rebalanced plan — want me to move focus to 18:00?",
     time: "09:12",
@@ -73,8 +73,8 @@ export const sessionContext = {
   ],
 }
 
-/** Deterministic mock Jarvis reply — cycles by turn count, no LLM. */
-export function mockJarvisReply(turn: number, prompt: string): string {
+/** Deterministic mock Harvey reply — cycles by turn count, no LLM. */
+export function mockHarveyReply(turn: number, prompt: string): string {
   const replies = [
     `Got it — noted: "${truncate(prompt)}". I'll fold that into today's plan and keep the focus block at 18:00.`,
     `On it. I've queued that against your Tasks and Engineering context. Anything else before the 14:00 sync?`,
@@ -89,4 +89,4 @@ function truncate(text: string, max = 48) {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
 }
 
-export type { JarvisState }
+export type { HarveyState }

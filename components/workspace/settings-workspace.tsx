@@ -80,7 +80,7 @@ function AppearancePanel() {
       </SettingRow>
       <SettingRow
         label="Reduce motion"
-        hint="Jarvis animations already respect your OS setting."
+        hint="Harvey animations already respect your OS setting."
       >
         <Switch aria-label="Reduce motion (follows OS)" disabled />
       </SettingRow>

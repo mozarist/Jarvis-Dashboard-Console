@@ -14,7 +14,7 @@ export function NotFoundActions() {
         Back to Home
       </Button>
       <Button variant="outline" render={<Link href="/assistant" />}>
-        Ask J.A.R.V.I.S
+        Ask H.A.R.V.E.Y
         <ArrowRight weight="regular" />
       </Button>
     </div>

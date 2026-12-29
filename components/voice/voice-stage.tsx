@@ -10,7 +10,7 @@ import {
   SpeakerSlash,
 } from "@phosphor-icons/react"
 
-import { JarvisVisualizer } from "@/components/jarvis/jarvis-visualizer"
+import { HarveyVisualizer } from "@/components/harvey/harvey-visualizer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -136,15 +136,15 @@ export function VoiceStage() {
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4">
       <div className="flex flex-col items-center gap-1 text-center">
         <h1 className="font-heading text-xl font-semibold tracking-tight">
-          Voice with J.A.R.V.I.S
+          Voice with H.A.R.V.E.Y
         </h1>
         <p className="text-sm text-muted-foreground">
-          Just A Rather Very Intelligent System
+          Helpful Ally Resolving Various Everyday Yikes
         </p>
       </div>
 
       <Card className={cn(tactileCard, "overflow-hidden p-0")}>
-        <JarvisVisualizer
+        <HarveyVisualizer
           state={visualState}
           mode="voice-stage"
           bars={36}
@@ -189,7 +189,7 @@ export function VoiceStage() {
                     )}
                   >
                     <span className="mb-0.5 block text-[11px] font-medium opacity-70">
-                      {line.speaker === "you" ? "You" : "J.A.R.V.I.S"} ·{" "}
+                      {line.speaker === "you" ? "You" : "H.A.R.V.E.Y"} ·{" "}
                       {line.time}
                     </span>
                     {line.text.slice(0, chars)}
