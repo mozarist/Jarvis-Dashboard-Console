@@ -13,7 +13,11 @@ import { buildSystemPrompt, getLlmConfig } from "@/lib/harvey-server"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-type ChatBody = { messages?: ChatMessage[]; model?: string }
+type ChatBody = { messages?: ChatMessage[]; model?: string; context?: string }
+
+/** Workspace snapshot cap — generous for a compact summary, hard stop
+ *  against prompt-injection via an oversized client payload. */
+const MAX_CONTEXT_CHARS = 2000
 
 export async function POST(req: Request) {
   const config = getLlmConfig()
@@ -26,6 +30,7 @@ export async function POST(req: Request) {
 
   let messages: ChatMessage[]
   let requestedModel: string | undefined
+  let workspaceContext = ""
   try {
     const body = (await req.json()) as ChatBody
     messages = Array.isArray(body.messages) ? body.messages : []
@@ -33,6 +38,9 @@ export async function POST(req: Request) {
       typeof body.model === "string" && body.model.trim()
         ? body.model.trim()
         : undefined
+    if (typeof body.context === "string" && body.context.trim()) {
+      workspaceContext = body.context.trim().slice(0, MAX_CONTEXT_CHARS)
+    }
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
@@ -58,7 +66,12 @@ export async function POST(req: Request) {
         stream: true,
         temperature: 0.7,
         messages: [
-          { role: "system", content: buildSystemPrompt() },
+          {
+            role: "system",
+            content: workspaceContext
+              ? `${buildSystemPrompt()}\n\nKonteks workspace saat ini (dari data pengguna — gunakan untuk menjawab soal tugas/jadwal, jangan mengarang di luar ini):\n${workspaceContext}`
+              : buildSystemPrompt(),
+          },
           ...messages,
         ],
       }),

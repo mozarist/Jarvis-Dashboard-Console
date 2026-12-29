@@ -162,19 +162,25 @@ export function takeSentences(buffer: string): {
 }
 
 /** Streams a chat completion; calls onToken per delta. `model` is honored by
- *  the proxy only when it is on the server allowlist. */
+ *  the proxy only when it is on the server allowlist. `context` is an
+ *  optional workspace snapshot injected into the system prompt server-side. */
 export async function streamHarveyChat(
   history: ChatMessage[],
   opts: {
     onToken: (delta: string) => void
     signal?: AbortSignal
     model?: string
+    context?: string
   }
 ): Promise<void> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: history, model: opts.model }),
+    body: JSON.stringify({
+      messages: history,
+      model: opts.model,
+      context: opts.context,
+    }),
     signal: opts.signal,
   })
 

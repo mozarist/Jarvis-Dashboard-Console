@@ -29,12 +29,14 @@ import {
   titleFromMessages,
   type ChatSession,
 } from "@/lib/chat-sessions"
+import { upcomingSchedule } from "@/lib/mock/home"
 import {
   phaseHint,
   phaseToVisualState,
   type TranscriptLine,
   type VoicePhase,
 } from "@/lib/mock/voice"
+import { currentWorkspaceContext } from "@/lib/workspace-context"
 import { cn } from "@/lib/utils"
 
 const tactileCard =
@@ -116,7 +118,7 @@ export function VoiceStage() {
     () => () => {
       teardownAudio()
     },
-     
+
     []
   )
 
@@ -398,6 +400,8 @@ export function VoiceStage() {
     try {
       await streamHarveyChat(history, {
         signal: controller.signal,
+        // Same workspace snapshot as text chat (Module 24).
+        context: currentWorkspaceContext(upcomingSchedule),
         onToken: (delta) => {
           fullText += delta
           buffer += delta

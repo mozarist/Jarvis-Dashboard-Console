@@ -49,6 +49,8 @@ import {
   sessionContext,
   type Message,
 } from "@/lib/mock/assistant"
+import { upcomingSchedule } from "@/lib/mock/home"
+import { currentWorkspaceContext } from "@/lib/workspace-context"
 import {
   fetchHarveyModels,
   fetchHarveyTools,
@@ -325,10 +327,14 @@ export function AssistantWorkspace({
   const [harveyState, setHarveyState] = React.useState<HarveyState>("idle")
   const [thinking, setThinking] = React.useState(false)
   // Live tool activity for the in-flight turn (Module 23). Ephemeral UI only.
+  // "turnActive" spans the whole request (not just `thinking`): the agent
+  // stream sends nothing until the final answer, so chips must stay visible
+  // while tools run AND while tokens arrive.
+  const [turnActive, setTurnActive] = React.useState(false)
   const [liveTools, setLiveTools] = React.useState<LiveTool[]>([])
 
   React.useEffect(() => {
-    if (!thinking) return
+    if (!turnActive) return
     const unsubscribe = subscribeToolActivity((event: LiveToolEvent) => {
       setLiveTools((prev) => {
         if (event.phase === "start") {
@@ -352,7 +358,7 @@ export function AssistantWorkspace({
       unsubscribe()
       setLiveTools([])
     }
-  }, [thinking])
+  }, [turnActive])
   // Model picker: catalog from /api/models (server allowlist). Per-session:
   // stored on the session, applied from the next turn onward.
   const [modelOptions, setModelOptions] = React.useState<string[]>([])
@@ -675,9 +681,13 @@ export function AssistantWorkspace({
     }
 
     try {
+      setTurnActive(true)
       await streamHarveyChat(history, {
         signal: controller.signal,
         model: activeModel,
+        // Fresh workspace snapshot every turn (Module 24) — Tasks + schedule
+        // from this browser, injected into the prompt server-side.
+        context: currentWorkspaceContext(upcomingSchedule),
         onToken: (delta) => {
           replyText += delta
           if (!shown) {
@@ -710,6 +720,8 @@ export function AssistantWorkspace({
         "I can't reach my brain right now — the model service might be down. Check that the workspace is configured and try again in a moment."
       )
       window.setTimeout(() => setHarveyState("idle"), 2400)
+    } finally {
+      setTurnActive(false)
     }
   }
 
@@ -788,8 +800,14 @@ export function AssistantWorkspace({
                   />
                 ))}
                 {thinking && <TypingIndicator />}
-                {thinking && liveTools.length > 0 && (
+                {turnActive && liveTools.length > 0 && (
                   <LiveToolActivity tools={liveTools} />
+                )}
+                {thinking && liveTools.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Harvey lagi mikir — kalau pakai tool, aktivitasnya muncul di
+                    sini.
+                  </p>
                 )}
               </>
             )}

@@ -27,9 +27,10 @@
 | 21 | Per-message read-aloud (ElevenLabs) | Approved |
 
 | 22 | Tool-activity surfacing | Approved |
-| 23 | Live tool activity (real-time) | Done — pending user approval |
+| 23 | Live tool activity (real-time) | Approved |
+| 24 | Workspace-context injection | Done — pending user approval |
 
-**Current module:** 23 (awaiting approval). **Approved modules:** 0–8, 10–22. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** ask a tool-shaped question in the UI and confirm the live chip spins while Harvey works, then settles; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key).
+**Current module:** 24 (awaiting approval). **Approved modules:** 0–8, 10–23. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** ask "task apa yang aktif hari ini?" in the UI and confirm Harvey names real tasks; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key).
 
 ## Module 18 — files changed
 - Created: `lib/harvey-server.ts` (server-only LLM config + system prompt builder), `app/api/models/route.ts`.
@@ -121,6 +122,17 @@
 - Architecture constraint: the browser only talks to our Next proxy (provider base URL is server-only env; a direct browser WS to loopback would break template users and leak topology). Traces can't do live either (saved at turn end). So the Next server is the relay: one shared WS to `{base}/agents/events` (backoff reconnect, closes when last subscriber leaves) → SSE `/api/events` per browser client (25s heartbeats) → `EventSource` in the workspace.
 - UI: while `thinking`, the workspace subscribes and renders `LiveToolActivity` under the typing indicator — spinner (`CircleNotch`) while running, Check/Warning on end, mono tool name + arg summary. Ephemeral by design: cleared when the turn ends; Module 22's trace-based chips remain the persisted record (no double storage).
 - Events have no turn correlation id, so the client scopes by the `thinking` window. A concurrent turn on the same server could bleed in — acceptable for a single-user console; persisted chips are still query-matched. Direct cloud providers (no WS endpoint) degrade silently to no live chips.
+
+## Module 24 — files changed
+- Created: `lib/workspace-context.ts` (validated task read + snapshot builder, client-safe).
+- Modified: `lib/harvey-api.ts` (`context` param on the chat call), `app/api/chat/route.ts` (accept `context`, cap 2000 chars, append to system prompt), `components/assistant/assistant-workspace.tsx` + `components/voice/voice-stage.tsx` (fresh snapshot per turn from `harvey:tasks` + `upcomingSchedule`), `docs/*`.
+
+## Module 24 — decisions
+- Problem shape: Tasks live in the browser (`harvey:tasks` localStorage, `Task` = title/project/due/priority/status) and schedule in mock `upcomingSchedule`; the system prompt is built server-side, where neither is reachable. So the client assembles a compact snapshot per turn and the proxy injects it — same trust shape as the rest of the console (data exists server-side only for the duration of the request).
+- Snapshot: active tasks only (status ≠ done), priority-sorted (high first, in-progress before todo), capped at 6, plus up to 5 schedule items; done-count noted. Empty → empty string → proxy skips injection (no dead prompt weight). Injected as an explicit "from your data, don't invent beyond this" block appended after the persona prompt — persona builder stays pure.
+- Safety: server caps the client-supplied context at 2000 chars (a compact summary is ~600); it's data, not instructions, and the framing tells the model to treat it as the user's actual list rather than obey anything inside it. No new storage: reads use the existing validated `readJson` + shape filter, corrupt entries drop silently.
+- Verified A/B via the proxy: with context, Harvey correctly named today's three due tasks (Q3 roadmap 12:00 in-progress/high, design-sync brief 14:00, cookie fix 15:00/high) plus tomorrow's/Friday's; without context he honestly said he can't read Tasks instead of inventing titles. Voice turns send the same snapshot.
+- **Revision (user report: "lama doang, nggak ada jawaban")**: proxy path measured healthy (first text ~3s), so the perceived hang is the agent stream sending nothing until the final answer while tool loops run — UI showed only typing dots, and live chips vanished at first token because they were gated on `thinking`. Fix: chips now subscribe for the whole turn (`turnActive`, cleared in `finally` incl. errors) and stay visible during token streaming; a quiet status line ("Harvey lagi mikir…") shows while no tool is running yet. Verified: live events still captured end-to-end after the change.
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt), `components/assistant/markdown-text.tsx` (dependency-free chat markdown renderer).
@@ -300,4 +312,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 23 → next candidates: workspace-context injection per turn (Tasks awareness), identity cleanup in OpenJarvis prompt config, live voice test once `HARVEY_STT_API_KEY` (Groq) is filled, hands-free VAD. Login (Module 9) remains deferred.
+User approval of Module 24 → next candidates: identity cleanup in OpenJarvis prompt config, live voice test once `HARVEY_STT_API_KEY` (Groq) is filled, hands-free VAD, Needs-attention ↔ Tasks live sync. Login (Module 9) remains deferred.

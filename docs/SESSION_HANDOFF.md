@@ -1,5 +1,8 @@
 # Session Handoff
 
+## Last session (Module 24 — workspace-context injection)
+- User approved Module 23 (committed `464a3cb`), picked workspace-context injection. Built `lib/workspace-context.ts`: client reads `harvey:tasks` (validated), builds a compact snapshot (active tasks priority-sorted, cap 6, + schedule cap 5), sends it per turn via `streamHarveyChat`'s new `context` param; `/api/chat` caps it at 2000 chars and appends it to the system prompt as a "from your data, don't invent" block. Wired into both Assistant and Voice. A/B verified: with context Harvey names today's real due tasks accurately; without it he honestly admits he can't read Tasks.
+
 ## Last session (Module 23 — live tool activity)
 - User approved Module 22, then asked for Claude-web-style real-time activity ("pas dia lagi nyari di internet, ketahuan lagi akses pencarian"). Found OpenJarvis broadcasts live bus events over WS `/v1/agents/events` (`tool_call_start/end`, `inference_*`) — verified live mid-turn. Built server relay: `lib/openjarvis-events.ts` (one shared WS, backoff reconnect) → `/api/events` SSE → `subscribeToolActivity` in `lib/harvey-api.ts` → ephemeral live chips under the typing indicator while `thinking` (spinner → check/warning). Module 22 trace chips remain the persisted record. Verified: SSE captured start+end for `code_interpreter` during a 53×9 turn.
 
@@ -46,7 +49,13 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–23 implemented; 9 deferred. Module 23 status: done, **user approval pending** (Module 22 approved). `HARVEY_TTS_*` filled + verified live; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key). Dashboard talks to OpenJarvis (loopback) via `.env.local`, including the live-events WS relay.
+- Modules 0–8, 10–24 implemented; 9 deferred. Module 24 status: done, **user approval pending** (Module 23 approved, committed `464a3cb`). `HARVEY_TTS_*` filled + verified live; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key). Dashboard talks to OpenJarvis (loopback) via `.env.local`, including the live-events WS relay and per-turn workspace-context injection.
+
+## Boot sequence (every laptop restart)
+Two processes, order doesn't matter — dashboard retries honestly until both are up:
+1. `jarvis serve` (OpenJarvis brain) — `VLLM_API_KEY=<zenmodule key from ~/.config/opencode/opencode.jsonc provider zenroute> jarvis serve --host 127.0.0.1 --port 8000 --engine vllm --model deepseek-v4.1-flash` (~10s to ready; verify `curl http://127.0.0.1:8000/health` → `{"status":"ok"}`)
+2. `npm run dev` in `jarvis-dashboard` (:3000)
+Check: Settings → Connection shows Connected. `jarvis init` is NOT needed again (config already set up; only run when config is missing). STT key still empty → voice input stays text-only until `HARVEY_STT_API_KEY` (Groq) is filled in `.env.local`.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -54,7 +63,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 23 approval: commit via provided message; watch the live chip in the UI (ask Harvey to calculate/search something — spinner appears while the tool runs). Keep `jarvis serve` running (restart: `VLLM_API_KEY=<zenmodule key> jarvis serve --host 127.0.0.1 --port 8000 --engine vllm --model deepseek-v4.1-flash`); check Settings → Connection shows Connected. Next candidates: workspace-context injection (Tasks awareness), identity cleanup, voice live test once STT key is filled.
+On Module 24 approval: commit via provided message; quick UI check ("task apa yang aktif hari ini?"). Keep both processes up per "Boot sequence" above; Settings → Connection should show Connected. Candidates: identity cleanup, voice live test once STT key is filled, hands-free VAD, Needs-attention ↔ Tasks sync.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.
