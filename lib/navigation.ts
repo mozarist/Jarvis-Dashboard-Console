@@ -47,11 +47,8 @@ export const navGroups: NavGroup[] = [
   },
 ]
 
-export const userProfile = {
-  name: "Your Name",
-  role: "Workspace owner",
-  initials: "YN",
-}
+/** Owner profile (neutral module — env-backed, icon-free for server use). */
+export { userProfile } from "./user-profile"
 
 /** Breadcrumb trail for the topbar, derived from the nav structure (single
  *  source of truth). Longest match wins so `/assistant/voice` resolves to

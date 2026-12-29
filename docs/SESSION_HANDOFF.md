@@ -1,7 +1,7 @@
 # Session Handoff
 
 ## Last session (Module 15 — rebrand to H.A.R.V.E.Y)
-- User approved Module 14 (committed `6ea4928`), then directed a full rebrand before cloud integration (template/open-source goal: personal data must never reach GitHub). Renamed everything: brand/tagline, titles, identifiers, `components/harvey/`, CSS tokens, palette event, storage keys with legacy-read fallback. Personal name scrubbed (greeting name-less, profile "Your Name"/"YN"). `.env.example` template created (HARVEY_*), gitignore exception so it can be committed while secrets stay local.
+- User approved Module 14 (committed `6ea4928`), then directed a full rebrand before cloud integration (template/open-source goal: personal data must never reach GitHub). Renamed everything: brand/tagline, titles, identifiers, `components/harvey/`, CSS tokens, palette event, storage keys with legacy-read fallback. Personal name moved to env: `.env.local` (gitignored) sets `HARVEY_USER_NAME` — greeting + sidebar show "Azzam Mozarist"/"AM" locally while committed code defaults to "Your Name". `.env.example` template created (HARVEY_*), gitignore exception so it can be committed while secrets stay local.
 - Validation: tsc ✓, eslint ✓, build ✓, runtime routes 200, `H.A.R.V.E.Y` present / `J.A.R.V.I.S` + `Azzam` 0 hits in HTML, title `Assistant · H.A.R.V.E.Y`. Remaining `jarvis` in code = repo-name mock texts (intentional) + legacy storage fallbacks.
 
 ## Last session (Module 14 — polish)

@@ -4,6 +4,7 @@ import {
   NeedsAttentionCard,
   UpcomingScheduleCard,
 } from "@/components/home/home-sections"
+import { userProfile } from "@/lib/user-profile"
 
 function greetingForHour(hour: number): { text: string; sub: string } {
   if (hour < 12)
@@ -27,7 +28,10 @@ export default function Page() {
           className="harvey-hero-glow pointer-events-none absolute inset-0 animate-harvey-hero bg-[radial-gradient(ellipse_55%_60%_at_50%_42%,rgb(45_212_191/0.14),rgb(45_212_191/0.05)_55%,transparent_78%)] bg-[length:150%_150%] dark:bg-[radial-gradient(ellipse_55%_60%_at_50%_42%,rgb(45_212_191/0.12),rgb(45_212_191/0.04)_55%,transparent_78%)]"
         />
         <div className="relative flex w-full max-w-3xl flex-col items-center gap-8">
-          <HomeHero greeting={`${greeting.text}`} sub={greeting.sub} />
+          <HomeHero
+            greeting={`${greeting.text}, ${userProfile.name.split(/\s+/)[0]}`}
+            sub={greeting.sub}
+          />
           <AskHarvey />
         </div>
       </section>

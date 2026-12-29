@@ -9,6 +9,7 @@ import {
   SIDEBAR_WIDTH_COOKIE_NAME,
   clampSidebarWidth,
 } from "@/lib/sidebar-width"
+import { userProfile } from "@/lib/user-profile"
 
 export default async function DashboardLayout({
   children,
@@ -25,7 +26,7 @@ export default async function DashboardLayout({
 
   return (
     <SidebarProvider defaultOpen={defaultOpen} defaultWidthPx={defaultWidthPx}>
-      <AppSidebar />
+      <AppSidebar userProfile={userProfile} />
       <SidebarInset className="min-h-svh">
         <CommandPalette />
         <ShortcutHelpMount />

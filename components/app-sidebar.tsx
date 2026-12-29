@@ -18,14 +18,17 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { navGroups, userProfile } from "@/lib/navigation"
+import { navGroups } from "@/lib/navigation"
+import type { UserProfile } from "@/lib/user-profile"
 
 function isActive(pathname: string, url: string) {
   if (url === "/") return pathname === "/"
   return pathname === url || pathname.startsWith(`${url}/`)
 }
 
-export function AppSidebar() {
+/** Profile arrives as a prop from the server layout — env vars without the
+ *  NEXT_PUBLIC_ prefix never reach client components. */
+export function AppSidebar({ userProfile }: { userProfile: UserProfile }) {
   const pathname = usePathname()
 
   return (
