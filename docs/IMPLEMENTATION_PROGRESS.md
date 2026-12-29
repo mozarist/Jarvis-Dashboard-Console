@@ -23,9 +23,10 @@
 | 17 | Chat sessions | Approved |
 | 18 | Model picker + persona | Approved |
 | 19 | Voice MVP (push-to-talk) | Approved |
-| 20 | OpenJarvis console smoke test | Done — pending user approval |
+| 20 | OpenJarvis console smoke test | Approved |
+| 21 | Per-message read-aloud (ElevenLabs) | Done — pending user approval |
 
-**Current module:** 20 (awaiting approval). **Approved modules:** 0–8, 10–19. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** keep the OpenJarvis server running alongside the dashboard and try chat through the console; Module 19 STT/TTS keys still needed for a live voice test.
+**Current module:** 21 (awaiting approval). **Approved modules:** 0–8, 10–20. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** fill `HARVEY_TTS_API_KEY` + `HARVEY_TTS_VOICE_ID` (and STT key for voice) in `.env.local`, restart, then test read-aloud + one voice turn.
 
 ## Module 18 — files changed
 - Created: `lib/harvey-server.ts` (server-only LLM config + system prompt builder), `app/api/models/route.ts`.
@@ -86,6 +87,16 @@
 - Persona: OpenJarvis's `[agent] system_prompt` config did **not** win over its default prompt on this path; our client-sent system prompt (Module 18) does. Leftover cosmetic: models still introduce themselves as "OpenJarvis" first, then Harvey. Fix belongs in OpenJarvis's prompt registry config — noted, not blocking.
 - Dashboard changes were minimal by design: API key became optional (loopback), Bearer header conditional, plus `/api/health` (probes upstream `/models`) and a Settings → Connection tab with live status + Re-check. Persona/models picker/sessions/voice all flow through the same proxy unchanged.
 - Local-only changes (not committed): OpenJarvis config + `.env.local` repoint. Template packaging: `docs/openjarvis/config.example.toml` documents the wiring for other users; the committed `.env.example` defaults still point at ZenModule-direct (safe default without a local server).
+
+## Module 21 — files changed
+- Modified: `components/assistant/assistant-workspace.tsx` (per-message speaker button below the Harvey avatar + playback state machine + markdown-strip for speech), `docs/*`. No server changes — reuses the Module 19 `/api/tts` proxy + `synthesizeSpeech` helper as-is.
+
+## Module 21 — decisions
+- Button lives **below the avatar** in the message row (user pick), icon-only Phosphor (`SpeakerHigh` → `CircleNotch` spinner while synthesizing → `Pause` while playing; click toggles stop). Only Harvey messages get it; user/collaborator bubbles unchanged.
+- Playback is single-flight: one `Audio` element + object URL at module level in the workspace; starting another message (or switching/deleting sessions, new chat) stops the previous. A token ref guards the race where stop is clicked during synthesis — a late-arriving URL is revoked, never played. Cleanup on unmount revokes the URL.
+- Speech text is markdown-stripped first (`stripForSpeech`: fences/links/bold markers removed, list bullets flattened) so ElevenLabs doesn't read `**` aloud; the whole bubble is synthesized in one TTS call (fine for chat-length replies; long replies will just take a moment).
+- **ElevenLabs setup (pending user):** `HARVEY_TTS_API_KEY` + `HARVEY_TTS_VOICE_ID` are empty in `.env.local` (base URL + `eleven_flash_v2_5` model already set). Until filled, clicking the button surfaces an honest notice under the composer instead of failing silently — `/api/tts` returns 503 JSON, client shows the "add key + voice ID" hint. Same keys also unlock voice-mode speech (Module 19).
+- Accessibility: `aria-pressed` + dynamic `aria-label`/`title` per state (Read aloud / Cancel / Stop).
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt), `components/assistant/markdown-text.tsx` (dependency-free chat markdown renderer).
@@ -265,4 +276,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 20 → next: Module 21 (console polish: identity cleanup in OpenJarvis prompt config, workspace-context injection per turn for Tasks awareness, tool-activity surfacing from orchestrator stream) and/or Module 19's live voice test once STT/TTS keys are filled. Login (Module 9) remains deferred.
+User approval of Module 21 → next: console polish (identity cleanup in OpenJarvis prompt config, workspace-context injection per turn for Tasks awareness, tool-activity surfacing from orchestrator stream) and/or Module 19's live voice test once STT/TTS keys are filled. Login (Module 9) remains deferred.

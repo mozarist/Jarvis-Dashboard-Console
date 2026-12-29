@@ -6,11 +6,14 @@ import {
   ArrowUp,
   ChatCircleText,
   Circle,
+  CircleNotch,
   Microphone,
   Paperclip,
+  Pause,
   Plus,
   SidebarSimple,
   Robot,
+  SpeakerHigh,
   Trash,
 } from "@phosphor-icons/react"
 
@@ -46,6 +49,7 @@ import {
 import {
   fetchHarveyModels,
   streamHarveyChat,
+  synthesizeSpeech,
   type ChatMessage,
 } from "@/lib/harvey-api"
 import {
@@ -77,7 +81,32 @@ function nowTime() {
   })
 }
 
-function MessageBubble({ message }: { message: Message }) {
+/** One audible message at a time (Module 21): "loading" while ElevenLabs
+ *  synthesizes, "speaking" while audio plays, click again to stop. */
+type SpeechState = { id: string; phase: "loading" | "speaking" } | null
+
+/** Plain-text version of a bubble for TTS: markdown symbols shouldn't be
+ *  read aloud ("star star bold"). Links keep their label, code keeps content. */
+function stripForSpeech(text: string): string {
+  return text
+    .replace(/```[a-z]*\n?/gi, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`#>]/g, "")
+    .replace(/^\s*[-+]\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+function MessageBubble({
+  message,
+  speech,
+  onToggleSpeech,
+}: {
+  message: Message
+  /** Playback status for THIS bubble (only Harvey messages get a button). */
+  speech?: SpeechState
+  onToggleSpeech?: (message: Message) => void
+}) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -96,20 +125,53 @@ function MessageBubble({ message }: { message: Message }) {
   const isHarvey = message.role === "harvey"
   return (
     <div className="flex items-start gap-3">
-      {isHarvey ? (
-        <HarveyEntity
-          state="idle"
-          size={32}
-          trackEyes={false}
-          className="mt-0.5"
-        />
-      ) : (
-        <Avatar className="mt-0.5 size-8 rounded-lg">
-          <AvatarFallback className="rounded-lg bg-muted text-muted-foreground">
-            <Robot weight="regular" className="size-4" />
-          </AvatarFallback>
-        </Avatar>
-      )}
+      <div className="flex flex-col items-center gap-1.5">
+        {isHarvey ? (
+          <HarveyEntity
+            state="idle"
+            size={32}
+            trackEyes={false}
+            className="mt-0.5"
+          />
+        ) : (
+          <Avatar className="mt-0.5 size-8 rounded-lg">
+            <AvatarFallback className="rounded-lg bg-muted text-muted-foreground">
+              <Robot weight="regular" className="size-4" />
+            </AvatarFallback>
+          </Avatar>
+        )}
+        {isHarvey && onToggleSpeech && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => onToggleSpeech(message)}
+            aria-pressed={speech ? true : false}
+            aria-label={
+              speech
+                ? speech.phase === "loading"
+                  ? "Cancel speech"
+                  : "Stop speaking"
+                : "Play message aloud"
+            }
+            title={
+              speech
+                ? speech.phase === "loading"
+                  ? "Cancel"
+                  : "Stop"
+                : "Read aloud"
+            }
+            className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+          >
+            {speech?.phase === "loading" ? (
+              <CircleNotch weight="regular" className="animate-spin" />
+            ) : speech ? (
+              <Pause weight="regular" />
+            ) : (
+              <SpeakerHigh weight="regular" />
+            )}
+          </Button>
+        )}
+      </div>
       <div className="max-w-[80%] min-w-0 rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-2.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.5)] dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]">
         <p className="mb-1 flex items-center gap-2 text-xs font-medium">
           {isHarvey ? "H.A.R.V.E.Y" : (message.author ?? "Collaborator")}
@@ -191,6 +253,14 @@ export function AssistantWorkspace({
   // stored on the session, applied from the next turn onward.
   const [modelOptions, setModelOptions] = React.useState<string[]>([])
   const [defaultModel, setDefaultModel] = React.useState<string | null>(null)
+  // Per-message read-aloud (Module 21): one audible message at a time, same
+  // ElevenLabs proxy as voice mode. The audio element + object URL are
+  // module-level singletons so playback survives re-renders.
+  const [speech, setSpeech] = React.useState<SpeechState>(null)
+  const speechAudioRef = React.useRef<HTMLAudioElement | null>(null)
+  const speechUrlRef = React.useRef<string | null>(null)
+  const speechTokenRef = React.useRef(0)
+  const [speechNotice, setSpeechNotice] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     let alive = true
@@ -283,9 +353,58 @@ export function AssistantWorkspace({
   React.useEffect(
     () => () => {
       abortRef.current?.abort()
+      speechAudioRef.current?.pause()
+      if (speechUrlRef.current) URL.revokeObjectURL(speechUrlRef.current)
     },
     []
   )
+
+  function stopSpeech() {
+    speechTokenRef.current += 1
+    speechAudioRef.current?.pause()
+    speechAudioRef.current?.removeAttribute("src")
+    if (speechUrlRef.current) {
+      URL.revokeObjectURL(speechUrlRef.current)
+      speechUrlRef.current = null
+    }
+    setSpeech(null)
+  }
+
+  /** Toggle read-aloud for one Harvey message: synthesize the whole bubble
+   *  via /api/tts, then play it. Clicking the same message again (or another
+   *  one) stops/replaces playback. */
+  async function toggleSpeech(message: Message) {
+    if (speech?.id === message.id) {
+      stopSpeech()
+      return
+    }
+    stopSpeech()
+    setSpeechNotice(null)
+    const token = ++speechTokenRef.current
+    setSpeech({ id: message.id, phase: "loading" })
+    try {
+      const url = await synthesizeSpeech(stripForSpeech(message.content))
+      if (speechTokenRef.current !== token) {
+        URL.revokeObjectURL(url)
+        return
+      }
+      if (!speechAudioRef.current) speechAudioRef.current = new Audio()
+      const audio = speechAudioRef.current
+      audio.onended = () => stopSpeech()
+      audio.onerror = () => stopSpeech()
+      speechUrlRef.current = url
+      audio.src = url
+      await audio.play()
+      setSpeech({ id: message.id, phase: "speaking" })
+    } catch (err) {
+      if (speechTokenRef.current !== token) return
+      console.error("[assistant] read-aloud failed", err)
+      setSpeech(null)
+      setSpeechNotice(
+        "Speech isn't configured yet — add your ElevenLabs key + voice ID as HARVEY_TTS_API_KEY / HARVEY_TTS_VOICE_ID in .env.local, then restart the dev server."
+      )
+    }
+  }
 
   // Explicit persistence (called from mutation points, not an effect — the
   // lint rule bans setState-in-effect; storage is an external system).
@@ -329,6 +448,7 @@ export function AssistantWorkspace({
 
   function startNewChat() {
     abortRef.current?.abort()
+    stopSpeech()
     const fresh = blankSession()
     setCurrent(fresh)
     setMessages([])
@@ -344,6 +464,7 @@ export function AssistantWorkspace({
     const target = sessions.find((s) => s.id === id)
     if (!target || target.id === current.id) return
     abortRef.current?.abort()
+    stopSpeech()
     setCurrent(target)
     setMessages(target.messages)
     setThinking(false)
@@ -353,6 +474,7 @@ export function AssistantWorkspace({
   }
 
   function deleteSession(id: string) {
+    if (id === current.id) stopSpeech()
     setSessions((prev) => {
       const next = prev.filter((s) => s.id !== id)
       saveSessions(next)
@@ -542,7 +664,12 @@ export function AssistantWorkspace({
             ) : (
               <>
                 {messages.map((m) => (
-                  <MessageBubble key={m.id} message={m} />
+                  <MessageBubble
+                    key={m.id}
+                    message={m}
+                    speech={speech?.id === m.id ? speech : null}
+                    onToggleSpeech={toggleSpeech}
+                  />
                 ))}
                 {thinking && <TypingIndicator />}
               </>
@@ -569,6 +696,11 @@ export function AssistantWorkspace({
               className="max-h-32 min-h-12 w-full resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
               aria-label="Message H.A.R.V.E.Y"
             />
+            {speechNotice && (
+              <p className="px-3 pt-1 text-xs text-muted-foreground">
+                {speechNotice}
+              </p>
+            )}
             <div className="flex items-center gap-1 px-1.5 pb-1.5">
               <DropdownMenu>
                 <DropdownMenuTrigger
