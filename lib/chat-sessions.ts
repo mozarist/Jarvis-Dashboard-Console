@@ -1,0 +1,90 @@
+import { readJson, writeJson } from "@/lib/local-store"
+import type { Message } from "@/lib/mock/assistant"
+
+export const SESSIONS_STORAGE_KEY = "harvey:chat-sessions"
+export const CURRENT_SESSION_KEY = "harvey:chat-current"
+
+/** One conversation. Messages are user/harvey only (collaborators are demo
+ *  content, never part of a persisted session). */
+export type ChatSession = {
+  id: string
+  title: string
+  model?: string
+  createdAt: number
+  updatedAt: number
+  messages: Message[]
+}
+
+let counter = 0
+
+export function newSessionId(): string {
+  counter += 1
+  return `s${Date.now().toString(36)}-${counter}`
+}
+
+export function blankSession(): ChatSession {
+  const now = Date.now()
+  return {
+    id: newSessionId(),
+    title: "New chat",
+    createdAt: now,
+    updatedAt: now,
+    messages: [],
+  }
+}
+
+export function titleFromMessages(messages: Message[]): string {
+  const first = messages.find((m) => m.role === "user")
+  if (!first) return "New chat"
+  const clean = first.content.trim().replace(/\s+/g, " ")
+  return clean.length > 40 ? `${clean.slice(0, 40)}…` : clean
+}
+
+function isValidSession(x: unknown): x is ChatSession {
+  if (!x || typeof x !== "object") return false
+  const s = x as Partial<ChatSession>
+  return (
+    typeof s.id === "string" &&
+    typeof s.title === "string" &&
+    typeof s.createdAt === "number" &&
+    typeof s.updatedAt === "number" &&
+    Array.isArray(s.messages)
+  )
+}
+
+export function loadSessions(): ChatSession[] {
+  const raw = readJson<unknown>(SESSIONS_STORAGE_KEY, [])
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter(isValidSession)
+    .map((s) => ({ ...s, messages: s.messages.filter(isValidSessionMessage) }))
+    .filter((s) => s.messages.length > 0)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+function isValidSessionMessage(x: unknown): x is Message {
+  if (!x || typeof x !== "object") return false
+  const m = x as Partial<Message>
+  return (
+    typeof m.id === "string" &&
+    typeof m.content === "string" &&
+    typeof m.time === "string" &&
+    (m.role === "user" || m.role === "harvey")
+  )
+}
+
+export function saveSessions(sessions: ChatSession[]) {
+  // Empty sessions are never persisted (ChatGPT-style: no ghost chats).
+  writeJson(
+    SESSIONS_STORAGE_KEY,
+    sessions.filter((s) => s.messages.length > 0)
+  )
+}
+
+export function loadCurrentId(): string | null {
+  return readJson<string | null>(CURRENT_SESSION_KEY, null)
+}
+
+export function saveCurrentId(id: string | null) {
+  writeJson(CURRENT_SESSION_KEY, id)
+}

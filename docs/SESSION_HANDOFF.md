@@ -1,5 +1,9 @@
 # Session Handoff
 
+## Last session (Module 17 — chat sessions)
+- User approved Module 16, then (planning) chose: localStorage sessions, ChatGPT semantics (Home `?q=` → new session + auto-send), model picker mid-session allowed, rich persona — split into 17 (sessions) then 18 (picker+persona). Implemented 17: `lib/chat-sessions.ts`, session boot/resume/New chat/delete/list, empty state, seed mock deleted. Two build snags fixed (React 19 `useRef` arg; persist moved out of effect per lint rule).
+- Validation: tsc ✓, eslint ✓, build ✓, runtime `/`, `/assistant`, `/assistant?q=` 200; mock seed 0 hits; empty-state copy present.
+
 ## Last session (Module 16 — cloud chat MVP)
 - User approved Module 15 (committed `7b8544a`). Smoke-tested ZenModule first (models/stream OK), then built: `/api/chat` proxy (server-only `HARVEY_LLM_*`), SSE client in `lib/harvey-api.ts`, Assistant streams live (thinking→speaking→success/error), `mockHarveyReply` deleted. Brain key copied from OpenCode config into `.env.local` (never displayed/committed). Provider sends `reasoning_content` deltas pre-answer — client ignores them.
 - Validation: tsc ✓, eslint ✓, build ✓, E2E proxy stream ✓ (`proxy online`), routes 200.
@@ -19,7 +23,7 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–16 implemented; 9 deferred. Module 16 status: done, **user approval pending**.
+- Modules 0–8, 10–17 implemented; 9 deferred. Module 17 status: done, **user approval pending**.
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -27,7 +31,7 @@
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 16 approval: Module 17 voice MVP (mic/VAD → Groq STT proxy → same chat stream → ElevenLabs TTS per sentence → live amplitudes into the existing `amplitudes` seam). Needs `HARVEY_STT_API_KEY` + `HARVEY_TTS_API_KEY`/`VOICE_ID` in `.env.local`. Voice plan details in IMPLEMENTATION_PROGRESS Module 16 decisions (faster-whisper later via `HARVEY_STT_BASE_URL`).
+On Module 17 approval: Module 18 (model picker per-session: `/api/models` proxy + `HARVEY_LLM_MODELS` allowlist in `/api/chat`; rich Harvey persona system prompt incl. env user profile). Then Module 19 voice MVP.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

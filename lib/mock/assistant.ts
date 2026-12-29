@@ -10,35 +10,8 @@ export type Message = {
   time: string
 }
 
-export const initialMessages: Message[] = [
-  {
-    id: "m1",
-    role: "user",
-    content: "Morning, H.A.R.V.E.Y. What needs my attention today?",
-    time: "09:12",
-  },
-  {
-    id: "m2",
-    role: "harvey",
-    content:
-      "Two things: the design sync at 14:00 overlaps your focus block, and your roadmap review is still open. I drafted a rebalanced plan — want me to move focus to 18:00?",
-    time: "09:12",
-  },
-  {
-    id: "m3",
-    role: "collaborator",
-    author: "OpenCode",
-    content:
-      "Pushed a fix for the sidebar cookie handling. Ready for your review when you are.",
-    time: "09:14",
-  },
-  {
-    id: "m4",
-    role: "user",
-    content: "Yes, move it. And summarize yesterday's engineering session.",
-    time: "09:15",
-  },
-]
+/** NOTE: no seeded conversation. Sessions start empty and persist in
+ *  localStorage (`harvey:chat-sessions`); see `lib/chat-sessions.ts`. */
 
 export type Collaborator = {
   name: string

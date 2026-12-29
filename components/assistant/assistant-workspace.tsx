@@ -11,6 +11,7 @@ import {
   Plus,
   SidebarSimple,
   Robot,
+  Trash,
 } from "@phosphor-icons/react"
 
 import { HarveyEntity } from "@/components/harvey/harvey-entity"
@@ -31,11 +32,19 @@ import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import {
   collaborators,
-  initialMessages,
   sessionContext,
   type Message,
 } from "@/lib/mock/assistant"
 import { streamHarveyChat, type ChatMessage } from "@/lib/harvey-api"
+import {
+  blankSession,
+  loadCurrentId,
+  loadSessions,
+  saveCurrentId,
+  saveSessions,
+  titleFromMessages,
+  type ChatSession,
+} from "@/lib/chat-sessions"
 import { readJson, writeJson } from "@/lib/local-store"
 import { cn } from "@/lib/utils"
 
@@ -45,7 +54,7 @@ const LEGACY_PANEL_STORAGE_KEY = "jarvis:assistant-panel-open"
 const tactileCard =
   "shadow-[0_1px_2px_0_rgb(0_0_0/0.04),inset_0_1px_0_0_rgb(255_255_255/0.5)] dark:shadow-[0_1px_2px_0_rgb(0_0_0/0.3),inset_0_1px_0_0_rgb(255_255_255/0.06)]"
 
-let idCounter = initialMessages.length
+let idCounter = 1000
 
 function nowTime() {
   return new Date().toLocaleTimeString("en-GB", {
@@ -122,10 +131,36 @@ const statusDot: Record<string, string> = {
 export function AssistantWorkspace({
   initialPrompt,
 }: {
+  /** Prompt arriving from Home (?q=). When set, a NEW session is created and
+   *  the prompt is sent immediately (auto-send, ChatGPT-style). */
   initialPrompt?: string
 }) {
-  const [messages, setMessages] = React.useState<Message[]>(initialMessages)
-  const [draft, setDraft] = React.useState(initialPrompt ?? "")
+  // Session semantics: ?q= always starts fresh; plain /assistant resumes the
+  // last session (or a blank one). Empty sessions are never persisted.
+  const bootRef = React.useRef<{
+    sessions: ChatSession[]
+    current: ChatSession
+  } | null>(null)
+  if (!bootRef.current) {
+    const loaded = loadSessions()
+    const currentId = loadCurrentId()
+    const resumed = loaded.find((s) => s.id === currentId) ?? loaded[0]
+    bootRef.current = {
+      sessions: loaded,
+      current: initialPrompt ? blankSession() : (resumed ?? blankSession()),
+    }
+  }
+
+  const [sessions, setSessions] = React.useState<ChatSession[]>(
+    () => bootRef.current!.sessions
+  )
+  const [current, setCurrent] = React.useState<ChatSession>(
+    () => bootRef.current!.current
+  )
+  const [messages, setMessages] = React.useState<Message[]>(
+    () => bootRef.current!.current.messages
+  )
+  const [draft, setDraft] = React.useState("")
   const [harveyState, setHarveyState] = React.useState<HarveyState>("idle")
   const [thinking, setThinking] = React.useState(false)
   const [panelOpen, setPanelOpen] = React.useState<boolean>(() => {
@@ -192,6 +227,67 @@ export function AssistantWorkspace({
     []
   )
 
+  // Explicit persistence (called from mutation points, not an effect — the
+  // lint rule bans setState-in-effect; storage is an external system).
+  const persist = React.useCallback(
+    (session: ChatSession, list: ChatSession[]) => {
+      const rest = list.filter((s) => s.id !== session.id)
+      const next = session.messages.length > 0 ? [session, ...rest] : rest
+      next.sort((a, b) => b.updatedAt - a.updatedAt)
+      saveSessions(next)
+      saveCurrentId(session.messages.length > 0 ? session.id : null)
+      return next
+    },
+    []
+  )
+
+  // Auto-send the Home prompt exactly once.
+  const autoSentRef = React.useRef(false)
+  React.useEffect(() => {
+    if (!initialPrompt || autoSentRef.current) return
+    autoSentRef.current = true
+    void send(initialPrompt)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPrompt])
+
+  function startNewChat() {
+    abortRef.current?.abort()
+    const fresh = blankSession()
+    setCurrent(fresh)
+    setMessages([])
+    setDraft("")
+    setThinking(false)
+    setHarveyState("idle")
+    saveCurrentId(null)
+    composerRef.current?.focus()
+  }
+
+  function openSession(id: string) {
+    const target = sessions.find((s) => s.id === id)
+    if (!target || target.id === current.id) return
+    abortRef.current?.abort()
+    setCurrent(target)
+    setMessages(target.messages)
+    setThinking(false)
+    setHarveyState("idle")
+    saveCurrentId(target.id)
+  }
+
+  function deleteSession(id: string) {
+    setSessions((prev) => {
+      const next = prev.filter((s) => s.id !== id)
+      saveSessions(next)
+      return next
+    })
+    if (id === current.id) {
+      const fresh = blankSession()
+      setCurrent(fresh)
+      setMessages([])
+      setThinking(false)
+      saveCurrentId(null)
+    }
+  }
+
   function insertContext(text: string) {
     setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
   }
@@ -217,7 +313,16 @@ export function AssistantWorkspace({
       { role: "user", content },
     ]
 
-    setMessages((prev) => [...prev, userMessage])
+    const withUser = [...messages, userMessage]
+    setMessages(withUser)
+    const sessionWithUser: ChatSession = {
+      ...current,
+      messages: withUser,
+      title: titleFromMessages(withUser),
+      updatedAt: Date.now(),
+    }
+    setCurrent(sessionWithUser)
+    setSessions((prev) => persist(sessionWithUser, prev))
     setDraft("")
     setThinking(true)
     setHarveyState("thinking")
@@ -229,20 +334,32 @@ export function AssistantWorkspace({
     const replyId = `m${++idCounter}`
     let replyText = ""
     let shown = false
-    const pushReply = (patch: Partial<Message>) => {
-      setMessages((prev) =>
-        prev.some((m) => m.id === replyId)
-          ? prev.map((m) => (m.id === replyId ? { ...m, ...patch } : m))
-          : [
-              ...prev,
-              {
-                id: replyId,
-                role: "harvey" as const,
-                content: patch.content ?? "",
-                time: nowTime(),
-              },
-            ]
-      )
+    let latestMessages = withUser
+    const applyReply = (finalContent: string) => {
+      const exists = latestMessages.some((m) => m.id === replyId)
+      const next = exists
+        ? latestMessages.map((m) =>
+            m.id === replyId ? { ...m, content: finalContent } : m
+          )
+        : [
+            ...latestMessages,
+            {
+              id: replyId,
+              role: "harvey" as const,
+              content: finalContent,
+              time: nowTime(),
+            },
+          ]
+      latestMessages = next
+      setMessages(next)
+      const nextSession: ChatSession = {
+        ...sessionWithUser,
+        messages: next,
+        title: titleFromMessages(next),
+        updatedAt: Date.now(),
+      }
+      setCurrent(nextSession)
+      setSessions((prev) => persist(nextSession, prev))
     }
 
     try {
@@ -255,13 +372,13 @@ export function AssistantWorkspace({
             setThinking(false)
             setHarveyState("speaking")
           }
-          pushReply({ content: replyText })
+          applyReply(replyText)
         },
       })
       if (!replyText.trim())
         replyText =
           "Hmm, I don't have an answer for that yet — try asking differently?"
-      pushReply({ content: replyText })
+      applyReply(replyText)
       setThinking(false)
       setHarveyState("success")
       window.setTimeout(() => setHarveyState("idle"), 1400)
@@ -270,10 +387,9 @@ export function AssistantWorkspace({
       console.error("[assistant] chat stream failed", err)
       setThinking(false)
       setHarveyState("error")
-      pushReply({
-        content:
-          "I can't reach my brain right now — the model service might be down. Check that the workspace is configured and try again in a moment.",
-      })
+      applyReply(
+        "I can't reach my brain right now — the model service might be down. Check that the workspace is configured and try again in a moment."
+      )
       window.setTimeout(() => setHarveyState("idle"), 2400)
     }
   }
@@ -304,9 +420,15 @@ export function AssistantWorkspace({
               </span>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
-              <Badge variant="secondary" className="hidden sm:inline-flex">
-                <ChatCircleText weight="regular" className="size-3.5" />
-                {sessionContext.title}
+              <Badge
+                variant="secondary"
+                className="hidden max-w-44 sm:inline-flex"
+              >
+                <ChatCircleText
+                  weight="regular"
+                  className="size-3.5 shrink-0"
+                />
+                <span className="truncate">{current.title}</span>
               </Badge>
               <Button
                 variant="ghost"
@@ -327,10 +449,23 @@ export function AssistantWorkspace({
 
         <ScrollArea className="min-h-0 flex-1 overflow-hidden">
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 lg:p-5">
-            {messages.map((m) => (
-              <MessageBubble key={m.id} message={m} />
-            ))}
-            {thinking && <TypingIndicator />}
+            {messages.length === 0 && !thinking ? (
+              <div className="flex flex-col items-center gap-3 py-16 text-center">
+                <HarveyEntity state="idle" size={64} />
+                <p className="text-sm font-medium">How can I help?</p>
+                <p className="max-w-xs text-xs text-muted-foreground">
+                  Ask about your day, pull up a note, or start planning
+                  something — this chat stays saved in your browser.
+                </p>
+              </div>
+            ) : (
+              <>
+                {messages.map((m) => (
+                  <MessageBubble key={m.id} message={m} />
+                ))}
+                {thinking && <TypingIndicator />}
+              </>
+            )}
             <div ref={bottomRef} />
           </div>
         </ScrollArea>
@@ -428,16 +563,85 @@ export function AssistantWorkspace({
       >
         <Card size="sm" className={tactileCard}>
           <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="font-heading">Chats</CardTitle>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={startNewChat}
+                className="gap-1"
+              >
+                <Plus weight="regular" />
+                New chat
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-1">
+            {sessions.length === 0 ? (
+              <p className="py-2 text-xs text-muted-foreground">
+                No saved chats yet — send a message and it will show up here.
+              </p>
+            ) : (
+              sessions.map((s) => (
+                <div
+                  key={s.id}
+                  className={cn(
+                    "group flex items-center gap-2 rounded-lg px-2 py-1.5",
+                    s.id === current.id ? "bg-muted" : "hover:bg-muted/60"
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => openSession(s.id)}
+                    className="min-w-0 flex-1 text-left"
+                    aria-current={s.id === current.id ? "true" : undefined}
+                  >
+                    <span className="block truncate text-sm font-medium">
+                      {s.title}
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {new Date(s.updatedAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                      {" · "}
+                      {s.messages.length} messages
+                    </span>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => deleteSession(s.id)}
+                    aria-label={`Delete chat "${s.title}"`}
+                    className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                  >
+                    <Trash weight="regular" />
+                  </Button>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card size="sm" className={tactileCard}>
+          <CardHeader>
             <CardTitle className="font-heading">Session context</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Session</span>
-              <span className="font-medium">{sessionContext.title}</span>
+              <span className="font-medium">{current.title}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Started</span>
-              <span>{sessionContext.started}</span>
+              <span>
+                {new Date(current.createdAt).toLocaleString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Persona</span>

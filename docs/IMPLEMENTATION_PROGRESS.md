@@ -19,9 +19,10 @@
 | 13 | Home greeting-first redesign | Approved |
 | 14 | Polish | Approved |
 | 15 | Rebrand to H.A.R.V.E.Y | Approved |
-| 16 | Cloud chat MVP | Done — pending user approval |
+| 16 | Cloud chat MVP | Approved |
+| 17 | Chat sessions | Done — pending user approval |
 
-**Current module:** 16 (awaiting approval). **Approved modules:** 0–8, 10–15. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** try live chat; then Module 17 (voice MVP).
+**Current module:** 17 (awaiting approval). **Approved modules:** 0–8, 10–16. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** verify session behavior (Home auto-send, resume, New chat); then Module 18 (model picker + persona).
 
 ## Module 15 — files changed
 - Renamed (git mv): `components/jarvis/*` → `components/harvey/` (`harvey-entity.tsx`, `harvey-visualizer.tsx`, `harvey-types.ts`).
@@ -35,6 +36,16 @@
 - Kept intentionally: literal repo name `jarvis-dashboard` in engineering mock texts (8 hits, user decision — it's the folder name, not the product brand) and historical docs entries for Modules 0–14.
 - Template safety: `.env*` ignored; `!.env.example` exception added. Future keys live only in `.env.local` (never committed). GitHub repo itself (`Jarvis-Dashboard-Console`) rename/README is the user's call on GitHub, out of code scope.
 - Env naming for upcoming integration modules is born as `HARVEY_LLM_*` / `HARVEY_STT_*` / `HARVEY_TTS_*` (see `.env.example`).
+
+## Module 17 — files changed
+- Created: `lib/chat-sessions.ts` (session model, load/save with validation, title derivation).
+- Modified: `components/assistant/assistant-workspace.tsx` (session boot semantics, persist-on-mutation, auto-send `?q=`, Chats list + New chat + delete, empty state, real session metadata), `lib/mock/assistant.ts` (seed `initialMessages` deleted), `docs/*`.
+
+## Module 17 — decisions
+- Storage: localStorage `harvey:chat-sessions` (array) + `harvey:chat-current` (pointer), validated on read (corrupt entries dropped; only user/harvey messages kept — collaborator demo content never persists). Empty sessions are never saved.
+- Semantics (ChatGPT-style, user-picked revision): `?q=` from Home/palette/needs-attention always creates a NEW session and **auto-sends** the prompt (was prefill-only). Plain `/assistant` (sidebar) resumes the last session or starts blank. Panel: "Chats" list (title from first user message, date + count, active highlighted, hover-delete) + **New chat** button; header badge shows the current session title; session-context card shows real title/started time.
+- Persistence is called from mutation points (not an effect — `react-hooks/set-state-in-effect` lint). `current.messages` is the single source of truth; `messages` state mirrors it for rendering. Title auto-derives from the first user message (40 chars), no LLM titling.
+- Boot uses a lazy ref-guard initializer (same pattern as panel hydration) so SSR/first paint doesn't flash seeded content — seed deleted entirely, verified 0 hits in HTML.
 
 ## Module 16 — files changed
 - Created: `app/api/chat/route.ts` (server proxy, SSE pass-through), `lib/harvey-api.ts` (client streamer + system prompt).
@@ -214,4 +225,4 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 - `--font-mono` variable set on html but no `--font-mono` in `@theme inline` — verify later if mono used.
 
 ## Next action
-User approval of Module 16 → Module 17 (voice MVP: mic + VAD endpointing → `/api/stt` Groq Whisper → LLM stream → ElevenLabs TTS per-sentence → live amplitudes; faster-whisper on second laptop later via env swap). Login (Module 9) remains deferred.
+User approval of Module 17 → Module 18 (model picker per-session via `/api/models` + proxy allowlist `HARVEY_LLM_MODELS`, rich Harvey persona prompt with env user profile) → Module 19 voice MVP. Login (Module 9) remains deferred.
