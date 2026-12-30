@@ -52,13 +52,14 @@
 - Revision (user): idle eyes follow pointer (ref + rAF, reduced-motion/fine-pointer gated); user renamed to Azzam Mozarist (greeting "Azzam", sidebar profile; initials AM kept). Revision 2 (centered glow + pill + peek) was called "AI slop" → Revision 3 left-aligned/plain, Revision 4 restored centered stage + peek with subtle single-hue teal wash (4–14% alpha). Revision 5: ask bar `rounded-2xl` composer pattern (not pill), entity 168px, date eyebrow + "All quiet…" headline removed. Revision 6 moved the state badge to the sidebar; Revision 7 (current) deleted it entirely — hero taller (`92svh`), peek shallower (`-mt-10`).
 
 ## Current state
-- Modules 0–8, 10–25 implemented; 9 deferred. Module 25 status: done, **user approval pending** (Module 24 approved, committed `70efa2b`). `HARVEY_TTS_*` filled + verified live; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key). Dashboard talks to OpenJarvis (loopback) via `.env.local`, including the live-events WS relay and per-turn workspace-context injection.
+- Modules 0–8, 10–25 implemented; 9 deferred. Module 25 status: **approved by user** (incl. rev 19 pointer-drag rewrite); commit pending — user commits with the provided message (Module 24 approved, committed `70efa2b`). `HARVEY_TTS_*` filled + verified live; `HARVEY_STT_API_KEY` still empty (voice input test pending Groq key). Dashboard talks to OpenJarvis (loopback) via `.env.local`, including the live-events WS relay and per-turn workspace-context injection.
 
 ## Boot sequence (every laptop restart)
 Two processes, order doesn't matter — dashboard retries honestly until both are up:
 1. `jarvis serve` (OpenJarvis brain) — `VLLM_API_KEY=<zenmodule key from ~/.config/opencode/opencode.jsonc provider zenroute> jarvis serve --host 127.0.0.1 --port 8000 --engine vllm --model deepseek-v4.1-flash` (~10s to ready; verify `curl http://127.0.0.1:8000/health` → `{"status":"ok"}`)
 2. `npm run dev` in `jarvis-dashboard` (:3000)
 Check: Settings → Connection shows Connected. `jarvis init` is NOT needed again (config already set up; only run when config is missing). STT key still empty → voice input stays text-only until `HARVEY_STT_API_KEY` (Groq) is filled in `.env.local`.
+**Headless launcher (2026-12-30):** click **H.A.R.V.E.Y** on the Desktop or in the dock (`harvey.desktop` pinned to GNOME favorites) — no terminal windows at all. `~/.local/bin/harvey-stack` reads the key at runtime from `~/.config/opencode/opencode.jsonc` (`providers.zenroute.settings.apiKey`, recursive — never written to disk), starts brain + dashboard detached (`setsid nohup`, logs to `~/.local/share/harvey-stack/{brain,dashboard}.log`, pids alongside), waits for health, opens the browser. Per-service idempotent: only the down service is (re)started. **Stop:** app-list entry "H.A.R.V.E.Y — Stop" or `~/.local/bin/harvey-stop` (kills pidfiles + clears :8000/:3000 leftovers).
 
 ## Important context that may be lost
 - shadcn here uses Base UI, not Radix — check `@base-ui/react` APIs.
@@ -66,7 +67,7 @@ Check: Settings → Connection shows Connected. `jarvis init` is NOT needed agai
 - Theme is user-owned: never redefine tokens/radius/fonts; tactile styling layered via utilities only.
 
 ## Next recommended action
-On Module 25 approval: commit via provided message; verify in browser (legacy dues migrated to real dates, row controls work, Home attention reflects counts). Keep both processes up per "Boot sequence" above; Settings → Connection should show Connected. Candidates: identity cleanup, voice live test once STT key is filled, hands-free VAD, real schedule data.
+Module 25 approved (rev 19 pointer-drag included). Next candidates (user picks order): **Projects module** (manage projects; tasks pick from list instead of free-text `project`), **Daily Planner** (both user-planned), identity cleanup, voice live test once STT key filled, hands-free VAD, real schedule data. Keep both processes up per "Boot sequence" above (or the headless launcher/dock icon); Settings → Connection should show Connected.
 
 ## Open issues
 - None blocking. Verify `--font-mono` theme mapping if monospace needed later.

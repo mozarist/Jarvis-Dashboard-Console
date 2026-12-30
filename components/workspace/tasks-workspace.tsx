@@ -238,17 +238,45 @@ export function TasksWorkspace() {
   }, [tasks])
 
   const [query, setQuery] = React.useState("")
-  // Drag-and-drop between columns (native HTML5 DnD, no dependency).
+  // Pointer-based drag (rev 19) — replaced HTML5 DnD, which kept failing:
+  // invisible default drag image, no drop targets for off-screen columns
+  // (board is horizontally scrollable, browser never auto-scrolls it during
+  // an HTML5 drag), and column auto-scroll reading as "everything moved".
+  // Pointer Events give us: a visible clone glued to the cursor, deliberate
+  // edge auto-scroll measured against viewport-fixed board edges (not the
+  // scrolled element's own rect), and column hit-testing that works for
+  // off-screen columns too once scrolled into view.
   const [draggedId, setDraggedId] = React.useState<string | null>(null)
   const [dragOverStatus, setDragOverStatus] = React.useState<TaskStatus | null>(
     null
   )
-  // NO edge auto-scroll during drags (rev 17, measured): three iterations
-  // of it all produced the user-visible bug "dragging one card drags
-  // everything" — the board scrolled under a stationary cursor because the
-  // zone was re-measured against the rect of the element being scrolled.
-  // Manual board scroll (scrollbar / wheel / shift+wheel) stays available;
-  // cards move by dragging onto the target column directly.
+  // Live clone position (fixed positioning, pointer-events-none so it never
+  // intercepts hit-testing). null = not dragging.
+  const [dragPos, setDragPos] = React.useState<{
+    x: number
+    y: number
+    w: number
+    h: number
+    dx: number
+    dy: number
+  } | null>(null)
+  const boardRef = React.useRef<HTMLDivElement>(null)
+  const cardRefs = React.useRef(new Map<string, HTMLElement>())
+  const dragStateRef = React.useRef<{
+    id: string
+    startX: number
+    startY: number
+    grabDX: number
+    grabDY: number
+    active: boolean
+    pointerId: number
+  } | null>(null)
+  const dragOverRef = React.useRef<TaskStatus | null>(null)
+  // Set when a drag commits/cancels; the synthetic click right after pointerup
+  // checks it and stands down, then it clears itself next tick.
+  const suppressClickRef = React.useRef(false)
+  const edgeScrollRef = React.useRef<number | null>(null)
+  const lastPointerRef = React.useRef<{ x: number; y: number } | null>(null)
   const [sheetOpen, setSheetOpen] = React.useState(false)
   const [editingId, setEditingId] = React.useState<string | null>(null)
   // Create-mode draft (edit mode patches the task immediately).
@@ -341,18 +369,158 @@ export function TasksWorkspace() {
     setSheetOpen(true)
   }
 
-  function handleDrop(target: TaskStatus) {
-    if (!draggedId) return
-    const task = tasks.find((t) => t.id === draggedId)
+  /** Pointer drag lifecycle (rev 19). One window pointermove/up listener
+   *  pair per drag; hit-test = board-relative column lookup, so off-screen
+   *  columns work too. Edge auto-scroll: 56px zone inside the (viewport-
+   *  fixed) board rect, pointer must be moving that way — the rev 8/16
+   *  failure was re-measuring against the scrolled element's own rect. */
+  function stopEdgeScroll() {
+    if (edgeScrollRef.current !== null) {
+      window.clearInterval(edgeScrollRef.current)
+      edgeScrollRef.current = null
+    }
+  }
+
+  function columnAtPoint(clientX: number, clientY: number) {
+    const board = boardRef.current
+    if (!board) return null
+    const rect = board.getBoundingClientRect()
+    if (clientX < rect.left || clientX > rect.right) return null
+    if (clientY < rect.top || clientY > rect.bottom) return null
+    const sections = board.querySelectorAll<HTMLElement>("section[data-status]")
+    for (const sec of sections) {
+      const r = sec.getBoundingClientRect()
+      if (clientX >= r.left && clientX <= r.right) {
+        return sec.dataset.status as TaskStatus
+      }
+    }
+    return null
+  }
+
+  function updateDragOver(clientX: number, clientY: number) {
+    const hit = columnAtPoint(clientX, clientY)
+    if (hit !== dragOverRef.current) {
+      dragOverRef.current = hit
+      setDragOverStatus(hit)
+    }
+    // Edge auto-scroll toward whichever board edge the pointer is near.
+    const board = boardRef.current
+    if (!board) return
+    const rect = board.getBoundingClientRect()
+    const EDGE = 56
+    const canLeft = board.scrollLeft > 0
+    const canRight = board.scrollLeft < board.scrollWidth - board.clientWidth
+    let step = 0
+    if (clientX < rect.left + EDGE && canLeft) {
+      step = -Math.max(
+        3,
+        Math.round(((rect.left + EDGE - clientX) / EDGE) * 12)
+      )
+    } else if (clientX > rect.right - EDGE && canRight) {
+      step = Math.max(
+        3,
+        Math.round(((clientX - (rect.right - EDGE)) / EDGE) * 12)
+      )
+    }
+    if (step === 0) {
+      stopEdgeScroll()
+      return
+    }
+    if (edgeScrollRef.current !== null) return // loop already running
+    edgeScrollRef.current = window.setInterval(() => {
+      const b = boardRef.current
+      const p = lastPointerRef.current
+      if (!b || !p) {
+        stopEdgeScroll()
+        return
+      }
+      const before = b.scrollLeft
+      b.scrollLeft += step
+      if (b.scrollLeft === before) {
+        stopEdgeScroll()
+        return
+      }
+      // Re-hit-test: scrolling may have brought a new column under the pointer.
+      updateDragOver(p.x, p.y)
+    }, 16)
+  }
+
+  function endDrag(commit: boolean) {
+    stopEdgeScroll()
+    const st = dragStateRef.current
+    dragStateRef.current = null
+    if (st?.active) {
+      suppressClickRef.current = true
+      window.setTimeout(() => {
+        suppressClickRef.current = false
+      }, 50)
+    }
+    lastPointerRef.current = null
     setDraggedId(null)
+    setDragPos(null)
+    const target = dragOverRef.current
+    dragOverRef.current = null
     setDragOverStatus(null)
+    if (!commit || !st || !st.active || !target) return
+    const task = tasks.find((t) => t.id === st.id)
     if (!task || task.status === target) return
     patchTask(task.id, { status: target }, `Moved to ${statusLabel[target]}`)
   }
 
-  function handleDragEnd() {
-    setDraggedId(null)
-    setDragOverStatus(null)
+  function onCardPointerDown(taskId: string, e: React.PointerEvent) {
+    // Primary button / touch only; ignore right-click and modifier chords.
+    if (e.button !== 0 && e.pointerType === "mouse") return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    const el = cardRefs.current.get(taskId)
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    dragStateRef.current = {
+      id: taskId,
+      startX: e.clientX,
+      startY: e.clientY,
+      grabDX: e.clientX - rect.left,
+      grabDY: e.clientY - rect.top,
+      active: false,
+      pointerId: e.pointerId,
+    }
+
+    function onMove(ev: PointerEvent) {
+      const st = dragStateRef.current
+      if (!st || ev.pointerId !== st.pointerId) return
+      lastPointerRef.current = { x: ev.clientX, y: ev.clientY }
+      if (!st.active) {
+        // 6px threshold: below it the press stays a click (opens drawer).
+        if (Math.hypot(ev.clientX - st.startX, ev.clientY - st.startY) < 6)
+          return
+        st.active = true
+        setDraggedId(st.id)
+        document.body.style.cursor = "grabbing"
+        document.body.style.userSelect = "none"
+      }
+      setDragPos({
+        x: ev.clientX,
+        y: ev.clientY,
+        w: rect.width,
+        h: rect.height,
+        dx: st.grabDX,
+        dy: st.grabDY,
+      })
+      updateDragOver(ev.clientX, ev.clientY)
+    }
+
+    function onUp(ev: PointerEvent) {
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onUp)
+      document.body.style.cursor = ""
+      document.body.style.userSelect = ""
+      if (ev.pointerId !== dragStateRef.current?.pointerId) return
+      endDrag(true)
+    }
+
+    window.addEventListener("pointermove", onMove)
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointercancel", onUp)
   }
 
   const q = query.trim().toLowerCase()
@@ -515,32 +683,17 @@ export function TasksWorkspace() {
         </section>
       )}
 
-      <div className="flex min-h-0 w-full min-w-0 flex-1 gap-4 overflow-x-auto pb-1">
+      <div
+        ref={boardRef}
+        className="flex min-h-0 w-full min-w-0 flex-1 gap-4 overflow-x-auto pb-1"
+      >
         {columns.map((status) => {
           const colTasks = visible.filter((t) => t.status === status)
           return (
             <section
               key={status}
+              data-status={status}
               aria-label={statusLabel[status]}
-              onDragOver={(e) => {
-                e.preventDefault()
-                e.dataTransfer.dropEffect = "move"
-                // Only touch state when actually crossing into this column —
-                // dragover fires per frame; re-rendering the board every
-                // frame during a drag is what makes it feel like the whole
-                // board is being yanked around.
-                setDragOverStatus((prev) => (prev === status ? prev : status))
-              }}
-              onDragLeave={(e) => {
-                // dragleave fires when entering any child too — only clear
-                // when the pointer truly left the column.
-                if (!e.currentTarget.contains(e.relatedTarget as Node))
-                  setDragOverStatus(null)
-              }}
-              onDrop={(e) => {
-                e.preventDefault()
-                handleDrop(status)
-              }}
               className={cn(
                 "flex min-h-0 w-72 shrink-0 flex-col rounded-2xl border p-3 transition-shadow",
                 columnTint[status],
@@ -601,23 +754,29 @@ export function TasksWorkspace() {
                         <Card
                           key={task.id}
                           size="sm"
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.effectAllowed = "move"
-                            e.dataTransfer.setData("text/plain", task.id)
-                            setDraggedId(task.id)
+                          ref={(el) => {
+                            if (el) cardRefs.current.set(task.id, el)
+                            else cardRefs.current.delete(task.id)
                           }}
-                          onDragEnd={handleDragEnd}
+                          onPointerDown={(e) => onCardPointerDown(task.id, e)}
                           className={cn(
                             tactileCard,
                             tactileCardHover,
-                            "cursor-grab transition-shadow active:cursor-grabbing",
+                            "cursor-grab touch-none transition-shadow active:cursor-grabbing",
                             cardPhase[task.status],
                             task.status === "done" && "opacity-60",
                             draggedId === task.id &&
                               "opacity-40 shadow-[0_8px_20px_0_rgb(0_0_0/0.14)] dark:shadow-[0_8px_20px_0_rgb(0_0_0/0.5)]"
                           )}
-                          onClick={() => openEdit(task)}
+                          onClick={() => {
+                            // Drag just ended on this card — the click that
+                            // follows pointerup must not open the drawer.
+                            // (dragStateRef is already cleared; draggedId was
+                            // just reset too, so gate on a post-drag timestamp
+                            // via suppressClickRef set in a microtask below.)
+                            if (suppressClickRef.current) return
+                            openEdit(task)
+                          }}
                         >
                           <CardContent className="flex flex-col gap-2.5 p-4">
                             {/* Phase-colored face (rev 16): title first, full-width
@@ -720,6 +879,75 @@ export function TasksWorkspace() {
           )
         })}
       </div>
+
+      {/* Drag clone (rev 19): fixed-position mini face glued to the cursor,
+          pointer-events-none so hit-testing always sees the board. */}
+      {dragPos &&
+        draggedId &&
+        (() => {
+          const task = tasks.find((t) => t.id === draggedId)
+          if (!task) return null
+          const subs = task.subtasks ?? []
+          const doneSubs = subs.filter((s) => s.done).length
+          return (
+            <div
+              aria-hidden="true"
+              className={cn(
+                tactileCard,
+                "pointer-events-none fixed z-50 rounded-xl border bg-card shadow-[0_16px_40px_-12px_rgb(0_0_0/0.35)] dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]",
+                cardPhase[task.status]
+              )}
+              style={{
+                left: dragPos.x - dragPos.dx,
+                top: dragPos.y - dragPos.dy,
+                width: dragPos.w,
+              }}
+            >
+              <div className="flex flex-col gap-2.5 p-4">
+                <p
+                  className={cn(
+                    "line-clamp-2 text-sm leading-snug font-medium",
+                    task.status === "done" && "line-through"
+                  )}
+                >
+                  {task.title}
+                </p>
+                {subs.length > 0 && (
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn(
+                        "h-full rounded-full",
+                        progressPhase[task.status]
+                      )}
+                      style={{ width: `${subtaskProgress(task) * 100}%` }}
+                    />
+                  </div>
+                )}
+                <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
+                  {task.project && (
+                    <span className="max-w-28 truncate rounded-full border border-border/60 bg-muted/40 px-1.5 py-px">
+                      {task.project}
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1">
+                    {task.dueTime ? (
+                      <Clock weight="regular" className="size-3.5" />
+                    ) : (
+                      <CalendarBlank weight="regular" className="size-3.5" />
+                    )}
+                    {formatDue(task)}
+                  </span>
+                  {subs.length > 0 && (
+                    <span className="flex items-center gap-1 tabular-nums">
+                      <ListChecks weight="regular" className="size-3.5" />
+                      {doneSubs}/{subs.length}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })()}
 
       {/* Detail / create drawer — edits save immediately via touchTask. */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
