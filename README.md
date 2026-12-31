@@ -54,9 +54,28 @@ client-sent `model` is honored only if it's on the server allowlist — this
 template can't be turned into someone else's open billing proxy.
 
 The LLM endpoint just needs to be OpenAI-compatible. The original setup ran
-against a local [OpenJarvis](https://github.com/open-jarvis) server
-(`http://127.0.0.1:8000/v1`); OpenRouter or any compatible gateway works the
-same way.
+against a local OpenJarvis server (`http://127.0.0.1:8000/v1`); OpenRouter
+or any compatible gateway works the same way.
+
+## Credits and inspiration
+
+- **H.A.R.V.E.Y is a persona, not a clone.** The name is a deliberate
+  successor to J.A.R.V.I.S. (Marvel's fictional assistant): same
+  helpful-ally-in-your-workspace idea, own character, own acronym
+  (Helpful Ally Resolving Various Everyday Yikes). The repo folder keeps
+  the old `jarvis-dashboard` name for historical reasons; the product
+  inside is H.A.R.V.E.Y. No Marvel assets, names, or likenesses are used.
+- **The brain layer is OpenJarvis.** Chat, agent runs, tool traces, and the
+  live-events stream come from a local OpenJarvis server speaking the
+  OpenAI-compatible API (`jarvis serve`). This dashboard is the console in
+  front of it: it proxies chat/models/health, relays agent events over
+  SSE, and looks up tool activity from OpenJarvis traces. Point
+  `HARVEY_LLM_BASE_URL` at any compatible endpoint (OpenRouter, your own
+  gateway) and the dashboard works without OpenJarvis at all — wiring
+  notes live in [`docs/openjarvis/config.example.toml`](docs/openjarvis/config.example.toml).
+- **Built on:** Next.js, React, Tailwind CSS, shadcn/ui (Base UI), and
+  Phosphor icons — see `package.json`. Groq Whisper and ElevenLabs are the
+  default speech providers, both swappable via env.
 
 ## Quick start
 
@@ -108,5 +127,7 @@ deliberately out of scope — this is one person's workspace, not a SaaS.
 
 ## License
 
-Personal template — check the repo for license terms. Forks welcome; keep
-your keys in `.env.local`.
+No license file yet — all rights reserved by default. This is a personal
+project shared for reference; fork at your own discretion until a license
+lands. (If you reuse the OpenJarvis wiring, check OpenJarvis's own license
+terms too.)
