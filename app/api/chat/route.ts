@@ -69,7 +69,7 @@ export async function POST(req: Request) {
           {
             role: "system",
             content: workspaceContext
-              ? `${buildSystemPrompt()}\n\nKonteks workspace saat ini (dari data pengguna — gunakan untuk menjawab soal tugas/jadwal, jangan mengarang di luar ini):\n${workspaceContext}`
+              ? `${buildSystemPrompt()}\n\nKonteks workspace saat ini (dari data pengguna - gunakan untuk menjawab soal tugas/jadwal, jangan mengarang di luar ini):\n${workspaceContext}`
               : buildSystemPrompt(),
           },
           ...messages,

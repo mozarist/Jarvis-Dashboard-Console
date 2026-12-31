@@ -31,8 +31,31 @@
 | 24 | Workspace-context injection | Approved |
 
 | 25 | Tasks real + Home sync | Approved |
+| 26 | Memory real (manual + auto-extract) | Approved |
+| 27 | Character polish | Approved |
 
-**Current module:** 25 (awaiting approval). **Approved modules:** 0–8, 10–24. **Skipped:** 9 (Login & Profile, user-deferred). **Pending user feedback:** open /tasks — legacy dues should show as real dates (Hari ini/Besok/…), try priority cycle + due picker + delete; Home Needs-attention first line should reflect real counts; `HARVEY_STT_API_KEY` still empty.
+**Current module:** none active (26 + 27 approved 2026-12-31, committed locally by agent; next module **on hold per user** — Connected Apps real is queued). **Approved modules:** 0–8, 10–27. **Skipped:** 9 (Login & Profile, user-deferred).
+
+## Module 27 — files changed
+- Created: `lib/character.ts` (canonical character prompt + builder), `HARVEY.md` (human-readable mirror of the spec).
+- Modified: `lib/harvey-server.ts` (`buildSystemPrompt` now delegates to the character builder), `app/api/chat/route.ts` + `lib/workspace-context.ts` (em dashes replaced with plain hyphens in the prompt/context path so injected text never violates the no-em-dash rule), `docs/*`.
+
+## Module 27 — decisions
+- **Character guide lands as the live system prompt** (`lib/character.ts`), built server-side with the env user name injected — no personal data committed. Root `HARVEY.md` is the readable mirror; edit both together.
+- **Keep:** the old prompt's two hard limits (no tools in chat yet, reply in the user's language) appended after the guide, plus the workspace list now inside the Identity section.
+- **Prompt hygiene:** em dashes ban applies to everything Harvey might echo back, so the workspace-context builder and the chat route's injection label use plain `-` now.
+
+## Module 27 — verified
+tsc/eslint clean. In-browser: identity question answered as "OpenJarvis, asisten lokal... H.A.R.V.E.Y kalau bos mau versi panjangnya" (dry, dropped the bit); "10 fitur minggu ini?" got pushback (defines the number, deflates 10 stubs, "worth dikerjain" vs "kedengaran produktif"), no em dashes, ends with a prod. Module 26's auto-extract also confirmed live earlier (entries saved with `source: "auto"`).
+
+**Pending user feedback:** open /assistant — ask "siapa kamu?" and try an inflated-number prompt; check he's dry, not a wall, never opens with "great question". `HARVEY_STT_API_KEY` still empty.
+- Created: `lib/memory.ts` (types, validated read/write, seed-on-first-run, merge/dedup, prompt-context builder), `app/api/memory/extract/route.ts` (server extract proxy).
+- Modified: `lib/local-store.ts` (`MEMORY_STORAGE_KEY`), `lib/mock/workspace.ts` (mock memory seed removed — moved into `lib/memory.ts`), `lib/workspace-context.ts` (memory section in every turn's snapshot), `lib/harvey-api.ts` (`extractMemoryFacts`), `components/workspace/memory-workspace.tsx` (real CRUD page), `components/assistant/assistant-workspace.tsx` ("Ingat ini" button + auto-extract after turn + toast), `components/voice/voice-stage.tsx` (same auto-extract), `docs/*`.
+
+## Module 26 — decisions
+- **Write paths (user-picked): automatic + manual.** Auto: one cheap non-streaming completion per finished turn (`/api/memory/extract`, temperature 0, strict JSON, max 3 facts, 20s timeout, best-effort `facts: []` on any failure — chat never waits on memory). Manual: "New memory" dialog + "Ingat ini" (Brain icon, hover) on user bubbles. Dedup by normalized title (update in place); new facts prepend; toast "Tersimpan ke Memory".
+- **Read path:** newest-first, capped 12 entries / 1400 chars, injected as its own context section every turn (text + voice). Storage: `harvey:memory` (validated reads, legacy-prefix fallback via local-store). Seed converts the old mock entries to real timestamps with `source: "seed"` ("Contoh awal") so first run isn't empty; `saved` is now a real `savedAt` epoch + `formatSaved`.
+- **Verified:** tsc/eslint/build pass; in-browser — page lists 6 seed entries with source labels + edit/delete buttons, "New memory" dialog opens, bubble "Ingat ini" saved a manual Preference entry (6→7; test entry cleaned back to 6). Extract API with brain down returns `{"facts":[]}` (correct degradation). **Live auto-extract verified** once brain was healthy: a normal chat turn appended `source: "auto"` entries ("User prefers to be called Azzam", category People) and showed the "Tersimpan ke Memory" toast; extract took 1.7s. Chat send path also fixed (StrictMode auto-send abort + message-id collision) — see SESSION_HANDOFF.
 
 ## Module 18 — files changed
 - Created: `lib/harvey-server.ts` (server-only LLM config + system prompt builder), `app/api/models/route.ts`.
@@ -344,3 +367,5 @@ Current seams (verified): single swap point `mockJarvisReply()` (`lib/mock/assis
 
 ## Next action
 User approval of Module 25 → next candidates: **Projects module** (manage projects; tasks pick from the list instead of free-text `project` — user-planned), **Daily Planner** (user-planned), identity cleanup in OpenJarvis prompt config, live voice test once `HARVEY_STT_API_KEY` (Groq) is filled, hands-free VAD, real schedule data. Login (Module 9) remains deferred.
+
+**Priority reorder (user, 2026-12-31):** valued AI-core work before Projects/Daily Planner — **Memory real** (page still 100% mock: `memoryEntries` seed, no persistence, no write path) → **Character polish** (persona fed by real memory; identity-as-OpenJarvis cleanup) → **Connected Apps real** (still mock toggles over `connectedApps` seed) → **Harvey tool access** (agent can act, not just chat). Rationale (user): "dari segi paling mvp ai nya dulu nih masih kurang". **Workflow rule (user, 2026-12-31): on approval, agent commits immediately (local only, never push)** — recorded in `AGENTS.md`; supersedes the old "user commits themselves" rule.

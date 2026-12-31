@@ -110,6 +110,28 @@ export async function fetchHarveyModels(): Promise<ModelsResponse | null> {
   }
 }
 
+/** Auto-extracts durable facts from one finished turn (Module 26).
+ *  Best-effort: empty array on any failure — chat never waits on memory. */
+export async function extractMemoryFacts(
+  user: string,
+  assistant: string
+): Promise<Array<{ title: string; body: string; category: string }>> {
+  try {
+    const res = await fetch("/api/memory/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user, assistant }),
+    })
+    if (!res.ok) return []
+    const data = (await res.json()) as { facts?: unknown }
+    return Array.isArray(data.facts)
+      ? (data.facts as Array<{ title: string; body: string; category: string }>)
+      : []
+  } catch {
+    return []
+  }
+}
+
 /** Transcribes a recorded audio blob via our proxy. Throws on failure. */
 export async function transcribeAudio(
   blob: Blob,

@@ -52,12 +52,31 @@ function isValidSession(x: unknown): x is ChatSession {
   )
 }
 
+/** Older builds reused ids after reload; make duplicated ids unique on read
+ *  so React keys stay stable and new replies never overwrite old bubbles. */
+function dedupeMessageIds(messages: Message[]): Message[] {
+  const seen = new Set<string>()
+  return messages.map((m) => {
+    if (!seen.has(m.id)) {
+      seen.add(m.id)
+      return m
+    }
+    let id = `${m.id}-dup${seen.size}`
+    while (seen.has(id)) id += "x"
+    seen.add(id)
+    return { ...m, id }
+  })
+}
+
 export function loadSessions(): ChatSession[] {
   const raw = readJson<unknown>(SESSIONS_STORAGE_KEY, [])
   if (!Array.isArray(raw)) return []
   return raw
     .filter(isValidSession)
-    .map((s) => ({ ...s, messages: s.messages.filter(isValidSessionMessage) }))
+    .map((s) => ({
+      ...s,
+      messages: dedupeMessageIds(s.messages.filter(isValidSessionMessage)),
+    }))
     .filter((s) => s.messages.length > 0)
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }

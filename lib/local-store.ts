@@ -9,6 +9,7 @@
  */
 export const TASKS_STORAGE_KEY = "harvey:tasks"
 export const SETTINGS_STORAGE_KEY = "harvey:settings"
+export const MEMORY_STORAGE_KEY = "harvey:memory"
 
 const LEGACY_PREFIX = "jarvis:"
 

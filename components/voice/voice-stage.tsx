@@ -14,12 +14,20 @@ import { HarveyVisualizer } from "@/components/harvey/harvey-visualizer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
+  extractMemoryFacts,
   streamHarveyChat,
   synthesizeSpeech,
   takeSentences,
   transcribeAudio,
   type ChatMessage,
 } from "@/lib/harvey-api"
+import {
+  MEMORY_CATEGORIES,
+  mergeExtracted,
+  readMemory,
+  writeMemory,
+  type MemoryCategory,
+} from "@/lib/memory"
 import {
   blankSession,
   loadCurrentId,
@@ -450,6 +458,31 @@ export function VoiceStage() {
 
     historyRef.current = [...history, { role: "assistant", content: fullText }]
     persistVoiceTurn(userText, fullText)
+
+    // Memory auto-extract — same fire-and-forget path as text chat (Module 26).
+    void (async () => {
+      try {
+        const raw = await extractMemoryFacts(userText, fullText)
+        const facts = raw
+          .filter(
+            (f) =>
+              f &&
+              typeof f.title === "string" &&
+              typeof f.body === "string" &&
+              (MEMORY_CATEGORIES as readonly string[]).includes(f.category)
+          )
+          .map((f) => ({
+            title: f.title,
+            body: f.body,
+            category: f.category as MemoryCategory,
+          }))
+        if (facts.length === 0) return
+        const { entries } = mergeExtracted(readMemory(), facts)
+        writeMemory(entries)
+      } catch {
+        // best-effort — voice continues regardless
+      }
+    })()
 
     setPhase("success")
     window.setTimeout(() => {

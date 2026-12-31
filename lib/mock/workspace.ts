@@ -327,63 +327,9 @@ export const engineeringCollaborator = {
   detail: "Pairing on jarvis-dashboard · feat/assistant-workspace",
 }
 
-/* ---------------- Memory ---------------- */
-
-export type MemoryCategory =
-  "Preference" | "Project" | "People" | "Decision" | "Reminder"
-
-export type MemoryEntry = {
-  id: string
-  title: string
-  body: string
-  category: MemoryCategory
-  saved: string
-}
-
-export const memoryEntries: MemoryEntry[] = [
-  {
-    id: "mem1",
-    title: "Focus blocks after 18:00",
-    body: "Prefers deep work in the evening; mornings are for meetings and planning.",
-    category: "Preference",
-    saved: "2d ago",
-  },
-  {
-    id: "mem2",
-    title: "Sidebar collapse decision",
-    body: "Chose icon-collapse with drag-to-resize over offcanvas; width persists via cookie.",
-    category: "Decision",
-    saved: "Yesterday",
-  },
-  {
-    id: "mem3",
-    title: "Design sync attendees",
-    body: "Maya (design lead), Tomas (eng), you. Notes land in Memory after each sync.",
-    category: "People",
-    saved: "3d ago",
-  },
-  {
-    id: "mem4",
-    title: "jarvis-dashboard stack",
-    body: "Next 16 + Base UI + Tailwind v4. No backend yet; mock data only.",
-    category: "Project",
-    saved: "5d ago",
-  },
-  {
-    id: "mem5",
-    title: "Call mom Sunday",
-    body: "Weekly check-in, Sunday afternoon.",
-    category: "Reminder",
-    saved: "1w ago",
-  },
-  {
-    id: "mem6",
-    title: "Brief tone: concise",
-    body: "Prefers 30-second briefs; expand only when asked.",
-    category: "Preference",
-    saved: "1w ago",
-  },
-]
+/* ---------------- Memory ----------------
+ * Real memory moved to `lib/memory.ts` (Module 26): persisted entries with
+ * manual + auto-extract write paths. The old mock seed lives there now. */
 
 /* ---------------- Activity feed ---------------- */
 

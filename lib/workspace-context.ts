@@ -7,6 +7,7 @@
  */
 import { TASKS_STORAGE_KEY, readJson } from "@/lib/local-store"
 import { migrateStatus, type Task } from "@/lib/mock/workspace"
+import { memoryContextLines, readMemory } from "@/lib/memory"
 import {
   formatDue,
   migrateDue,
@@ -87,7 +88,7 @@ export function buildWorkspaceContext(
           ? `, subtasks ${subs.filter((s) => s.done).length}/${subs.length} done`
           : ""
       const notes = t.notes?.trim()
-        ? ` — notes: ${t.notes.trim().replace(/\s+/g, " ").slice(0, 120)}${
+        ? ` - notes: ${t.notes.trim().replace(/\s+/g, " ").slice(0, 120)}${
             t.notes.trim().length > 120 ? "…" : ""
           }`
         : ""
@@ -101,16 +102,29 @@ export function buildWorkspaceContext(
   if (today.length > 0) {
     lines.push("Jadwal hari ini:")
     for (const s of today) {
-      lines.push(`- ${s.time} ${s.title} — ${s.meta}`)
+      lines.push(`- ${s.time} ${s.title} - ${s.meta}`)
     }
   }
 
   return lines.join("\n")
 }
 
-/** Snapshot from this browser's stored tasks + the day's schedule. */
+/** Memory section (Module 26): what Harvey remembers, newest first,
+ *  hard-capped so memory never eats the prompt budget. Empty → no section. */
+export function buildMemoryContext(): string {
+  const entries = readMemory()
+  const lines = memoryContextLines(entries)
+  if (lines.length === 0) return ""
+  return ["Yang Harvey ingat tentang pengguna:", ...lines].join("\n")
+}
+
+/** Snapshot from this browser's stored tasks + the day's schedule + memory. */
 export function currentWorkspaceContext(
   schedule: Array<{ time: string; title: string; meta: string }>
 ): string {
-  return buildWorkspaceContext(readTasks(), schedule)
+  const parts = [
+    buildWorkspaceContext(readTasks(), schedule),
+    buildMemoryContext(),
+  ]
+  return parts.filter(Boolean).join("\n\n")
 }

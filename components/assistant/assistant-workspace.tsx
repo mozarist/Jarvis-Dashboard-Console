@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import {
   ArrowUp,
+  Brain,
   ChatCircleText,
   Check,
   Circle,
@@ -52,6 +53,7 @@ import {
 import { upcomingSchedule } from "@/lib/mock/home"
 import { currentWorkspaceContext } from "@/lib/workspace-context"
 import {
+  extractMemoryFacts,
   fetchHarveyModels,
   fetchHarveyTools,
   streamHarveyChat,
@@ -60,6 +62,14 @@ import {
   type ChatMessage,
   type LiveToolEvent,
 } from "@/lib/harvey-api"
+import {
+  MEMORY_CATEGORIES,
+  makeEntry,
+  mergeExtracted,
+  readMemory,
+  writeMemory,
+  type MemoryCategory,
+} from "@/lib/memory"
 import {
   blankSession,
   consumeNewSessionMark,
@@ -80,7 +90,14 @@ const LEGACY_PANEL_STORAGE_KEY = "jarvis:assistant-panel-open"
 const tactileCard =
   "shadow-[0_1px_2px_0_rgb(0_0_0/0.04),inset_0_1px_0_0_rgb(255_255_255/0.5)] dark:shadow-[0_1px_2px_0_rgb(0_0_0/0.3),inset_0_1px_0_0_rgb(255_255_255/0.06)]"
 
-let idCounter = 1000
+let msgCounter = 0
+
+/** Unique across reloads — a module-level counter reset to 1000 collided
+ *  with persisted message ids and made replies overwrite old bubbles. */
+function newMessageId() {
+  msgCounter += 1
+  return `m${Date.now().toString(36)}-${msgCounter}`
+}
 
 function nowTime() {
   return new Date().toLocaleTimeString("en-GB", {
@@ -109,15 +126,30 @@ function MessageBubble({
   message,
   speech,
   onToggleSpeech,
+  onRemember,
 }: {
   message: Message
   /** Playback status for THIS bubble (only Harvey messages get a button). */
   speech?: SpeechState
   onToggleSpeech?: (message: Message) => void
+  /** "Ingat ini" (Module 26): save this user message as a memory. */
+  onRemember?: (message: Message) => void
 }) {
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
+      <div className="group flex items-end justify-end gap-1.5">
+        {onRemember && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => onRemember(message)}
+            aria-label="Ingat ini"
+            title="Ingat ini — simpan ke Memory"
+            className="mb-1 shrink-0 rounded-full text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
+          >
+            <Brain weight="regular" className="size-3.5" />
+          </Button>
+        )}
         <div className="max-w-[75%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-primary-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255/0.15),0_1px_2px_0_rgb(0_0_0/0.08)]">
           <p className="text-sm leading-relaxed whitespace-pre-wrap">
             {message.content}
@@ -324,6 +356,8 @@ export function AssistantWorkspace({
     () => bootRef.current!.current.messages
   )
   const [draft, setDraft] = React.useState("")
+  // "Tersimpan ke Memory" toast (Module 26) — manual save + auto-extract both.
+  const [memoryNotice, setMemoryNotice] = React.useState(false)
   const [harveyState, setHarveyState] = React.useState<HarveyState>("idle")
   const [thinking, setThinking] = React.useState(false)
   // Live tool activity for the in-flight turn (Module 23). Ephemeral UI only.
@@ -462,7 +496,10 @@ export function AssistantWorkspace({
 
   React.useEffect(
     () => () => {
-      abortRef.current?.abort()
+      // Don't abort the in-flight turn on cleanup: React StrictMode runs
+      // mount→cleanup→mount in dev, which used to kill the Home `?q=` auto-send
+      // and leave the composer stuck "thinking". Explicit New chat / session
+      // switch still abort via abortRef.
       speechAudioRef.current?.pause()
       if (speechUrlRef.current) URL.revokeObjectURL(speechUrlRef.current)
     },
@@ -525,7 +562,9 @@ export function AssistantWorkspace({
       next.sort((a, b) => b.updatedAt - a.updatedAt)
       saveSessions(next)
       saveCurrentId(session.messages.length > 0 ? session.id : null)
-      notifySessionsChanged()
+      // Deferred: persist runs inside a setState updater (render phase), and
+      // notifying the sidebar synchronously triggers setState-during-render.
+      queueMicrotask(notifySessionsChanged)
       return next
     },
     []
@@ -552,6 +591,8 @@ export function AssistantWorkspace({
   React.useEffect(() => {
     if (!initialPrompt || autoSentRef.current) return
     autoSentRef.current = true
+    // Drop ?q from the URL after consuming it so refresh doesn't replay.
+    window.history.replaceState(null, "", "/assistant")
     void send(initialPrompt)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPrompt])
@@ -604,12 +645,55 @@ export function AssistantWorkspace({
     setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
   }
 
+  /** Manual save (Module 26): "Ingat ini" on a user bubble stores the whole
+   *  message as a Preference until categorized on the Memory page. */
+  function rememberMessage(message: Message) {
+    const body = message.content.trim()
+    if (!body) return
+    const entry = makeEntry({
+      title: body.length > 60 ? `${body.slice(0, 57)}…` : body,
+      body,
+      category: "Preference",
+      source: "manual",
+    })
+    writeMemory([entry, ...readMemory()])
+    setMemoryNotice(true)
+    window.setTimeout(() => setMemoryNotice(false), 2600)
+  }
+
+  /** Auto-extract (Module 26): ask the proxy for durable facts from the
+   *  finished turn, merge into memory. Fire-and-forget; silent on failure. */
+  async function rememberFromTurn(userText: string, assistantText: string) {
+    if (!userText.trim() || !assistantText.trim()) return
+    const raw = await extractMemoryFacts(userText, assistantText)
+    const facts = raw
+      .filter(
+        (f) =>
+          f &&
+          typeof f.title === "string" &&
+          typeof f.body === "string" &&
+          (MEMORY_CATEGORIES as readonly string[]).includes(f.category)
+      )
+      .map((f) => ({
+        title: f.title,
+        body: f.body,
+        category: f.category as MemoryCategory,
+      }))
+    if (facts.length === 0) return
+    const { entries, added } = mergeExtracted(readMemory(), facts)
+    writeMemory(entries)
+    if (added > 0) {
+      setMemoryNotice(true)
+      window.setTimeout(() => setMemoryNotice(false), 2600)
+    }
+  }
+
   async function send(text?: string) {
     const content = (text ?? draft).trim()
     if (!content || thinking) return
 
     const userMessage: Message = {
-      id: `m${++idCounter}`,
+      id: newMessageId(),
       role: "user",
       content,
       time: nowTime(),
@@ -643,7 +727,7 @@ export function AssistantWorkspace({
     const controller = new AbortController()
     abortRef.current = controller
 
-    const replyId = `m${++idCounter}`
+    const replyId = newMessageId()
     let replyText = ""
     let shown = false
     let latestMessages = withUser
@@ -711,6 +795,10 @@ export function AssistantWorkspace({
       setThinking(false)
       setHarveyState("success")
       window.setTimeout(() => setHarveyState("idle"), 1400)
+
+      // Memory auto-extract (Module 26): fire-and-forget after the reply —
+      // never blocks the turn; failures just mean "nothing new remembered".
+      void rememberFromTurn(content, replyText)
     } catch (err) {
       if ((err as Error)?.name === "AbortError") return
       console.error("[assistant] chat stream failed", err)
@@ -797,8 +885,15 @@ export function AssistantWorkspace({
                     message={m}
                     speech={speech?.id === m.id ? speech : null}
                     onToggleSpeech={toggleSpeech}
+                    onRemember={rememberMessage}
                   />
                 ))}
+                {memoryNotice && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Brain weight="regular" className="size-3.5" />
+                    Tersimpan ke Memory
+                  </p>
+                )}
                 {thinking && <TypingIndicator />}
                 {turnActive && liveTools.length > 0 && (
                   <LiveToolActivity tools={liveTools} />
