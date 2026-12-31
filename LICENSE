@@ -1,0 +1,20 @@
+H.A.R.V.E.Y Workspace — Personal-Use License
+
+Copyright (c) 2026 Azzam Mozarist. All rights reserved.
+
+You may clone, fork, and run this project for personal, non-commercial use —
+including connecting it to your own OpenJarvis or OpenAI-compatible brain
+setup — provided you keep this notice intact.
+
+Not permitted:
+- Reselling, renting, or commercially redistributing this project, in whole
+  or in part, with or without modifications.
+- Claiming authorship of this project, or presenting it (or substantial
+  parts of it) as your own work.
+- Using the H.A.R.V.E.Y name, character, or branding in a product you ship
+  to others.
+
+This software is provided "as is", without warranty of any kind. The
+OpenJarvis brain it connects to is a separate project under the Apache
+License 2.0 (see the Credits section of README.md); nothing here changes
+that.
